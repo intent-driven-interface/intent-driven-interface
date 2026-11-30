@@ -12,7 +12,7 @@
     "clean": "rm -rf .next tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "@intent-driven-interface/backend": "0.2.0",
+    "@intent-driven-interface/backend": "0.2.1",
     "@intent-driven-interface/frontend": "0.2.0",
     "@radix-ui/react-slot": "^1.5.0",
     "class-variance-authority": "^0.7.1",

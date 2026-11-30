@@ -3,9 +3,9 @@ import { DevelopmentAgentation } from './development-agentation';
 import '../index.css';
 
 export const metadata: Metadata = {
-  title: 'Flowdock | Shipment workspace',
+  title: 'Flowdock | Shipment workspace demo',
   description:
-    'Track shipments, compare carrier quotes, and prepare customer updates in Flowdock.',
+    'Explore Intent-Driven Interface in Flowdock: track sample shipments, compare carrier quotes, and draft customer updates in chat.',
   alternates: { canonical: 'https://www.intent-driven-interface.dev/demo' },
 };
 

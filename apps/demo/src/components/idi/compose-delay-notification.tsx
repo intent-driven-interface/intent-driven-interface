@@ -21,7 +21,6 @@ import { useShipmentSelection } from './use-shipment-selection';
 
 const actionTitle = 'Compose delay notification';
 
-
 const fieldClassName =
   'min-h-10 w-full min-w-0 rounded-md border border-muted-foreground bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none';
 
@@ -41,7 +40,8 @@ export const composeDelayNotification = defineIDIComponent({
       recipientId: 'alex',
       channel: 'sms',
       subject: '',
-      message: 'Hi, your delivery is delayed. We’re sorry for the inconvenience.',
+      message:
+        'Hi, your delivery is delayed. We’re sorry for the inconvenience.',
     },
   ],
   outputSchema,
@@ -54,7 +54,9 @@ export const composeDelayNotification = defineIDIComponent({
     const [preview, setPreview] = useState<schema.infer<
       typeof notificationSchema
     > | null>(null);
-    const [busy, setBusy] = useState<schema.infer<typeof outputSchema>['status'] | null>(null);
+    const [busy, setBusy] = useState<
+      schema.infer<typeof outputSchema>['status'] | null
+    >(null);
     const [error, setError] = useState<string | null>(null);
     const finishing = useRef(false);
     const returningFromPreview = useRef(false);
@@ -337,7 +339,7 @@ export const composeDelayNotification = defineIDIComponent({
               </p>
             </section>
             <p className="text-xs text-muted-foreground">
-              Review the recipient and message before sending.
+              Confirm to save the reviewed notification in chat.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
               <Button
@@ -372,7 +374,9 @@ export const composeDelayNotification = defineIDIComponent({
                     className="size-4 motion-safe:animate-spin"
                   />
                 )}
-                {busy === confirmedNotificationStatus ? 'Sending…' : 'Send notification'}
+                {busy === confirmedNotificationStatus
+                  ? 'Confirming…'
+                  : 'Confirm notification'}
               </Button>
             </div>
           </div>

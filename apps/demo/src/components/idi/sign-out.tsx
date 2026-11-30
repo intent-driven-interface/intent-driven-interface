@@ -37,7 +37,9 @@ export const signOut = defineIDIComponent({
 
     return (
       <div>
-        <p className="text-sm text-muted-foreground">Sign out of Flowdock?</p>
+        <p className="text-sm text-muted-foreground">
+          Record a sign-out request in this chat?
+        </p>
         <p role="alert" className="text-sm text-destructive">
           {failed ? 'Could not complete this action. Please try again.' : ''}
         </p>
@@ -59,7 +61,7 @@ export const signOut = defineIDIComponent({
             onClick={() => void finish(confirmed)}
           >
             <LogOut className="size-3.5" aria-hidden="true" />
-            {pending === confirmed ? 'Signing out…' : actionTitle}
+            {pending === confirmed ? 'Confirming…' : 'Confirm request'}
           </Button>
         </div>
       </div>
@@ -70,7 +72,11 @@ export const signOut = defineIDIComponent({
   },
   outputSummary: function SignOutResult({ status }) {
     return (
-          <span>{status === confirmed ? 'Sign-out confirmed' : 'Sign-out cancelled'}</span>
-        );
+      <span>
+        {status === confirmed
+          ? 'Sign-out request recorded'
+          : 'Sign-out cancelled'}
+      </span>
+    );
   },
 });
