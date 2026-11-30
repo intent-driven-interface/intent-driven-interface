@@ -16,6 +16,7 @@
     "build:packages": "turbo run build --filter='./packages/*'",
     "pretest": "npm run build:packages",
     "test": "vitest run",
+    "test:landing": "playwright test --config=playwright.landing.config.ts",
     "lint": "turbo run lint && eslint tests",
     "clean": "turbo run clean",
     "type-check": "turbo run type-check",
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@futuristic.digital/npm-publish": "^0.1.0",
+    "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^25.9.9",
