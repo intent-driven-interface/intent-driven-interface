@@ -16,9 +16,8 @@ import { ChatHeader } from './ui/header';
 import { ChatInput } from './ui/chat-input';
 import { PinnedComponentsPanel } from './ui/pinned-components-panel';
 import {
-  useIDI,
   defineInitialMessages,
-  type IDIChatMessage,
+  useIDI,
 } from '@intent-driven-interface/frontend';
 import { componentMap } from './components/idi/component-map';
 import {
@@ -28,7 +27,8 @@ import {
   saveDemoPins,
   type PinDemoComponent,
 } from './components/idi/pinned-component';
-import { demoChatIdHeader, demoIDIUrl } from './utils/api';
+
+const backend = { url: `${process.env.NEXT_PUBLIC_DEMO_BASE_PATH}/api/idi` };
 
 const welcomeMessages = defineInitialMessages([
   {
@@ -50,13 +50,7 @@ function subscribeToDesktopViewport(onChange: () => void) {
 const getDesktopViewport = () => window.matchMedia(desktopQuery).matches;
 const getServerViewport = () => false;
 
-export function App({
-  chatId,
-  savedMessages,
-}: {
-  chatId: string;
-  savedMessages: IDIChatMessage[];
-}) {
+export function App() {
   const isDesktop = useSyncExternalStore(
     subscribeToDesktopViewport,
     getDesktopViewport,
@@ -85,18 +79,11 @@ export function App({
     setIsSidebarOpenOnMobile(false);
     if (!isDesktop) sidebarToggleRef.current?.focus();
   }
-  const backend = useMemo(
-    () => ({
-      url: demoIDIUrl,
-      requestHeaders: { [demoChatIdHeader]: chatId },
-    }),
-    [chatId]
-  );
+
   const { messages, error, sendMessage, status, openComponent } = useIDI({
-    id: chatId,
     backend,
     components: componentMap,
-    initialMessages: savedMessages.length ? savedMessages : welcomeMessages,
+    initialMessages: welcomeMessages,
   });
 
   /** Reveal the new pin using the current viewport. */

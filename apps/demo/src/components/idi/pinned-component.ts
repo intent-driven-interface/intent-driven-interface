@@ -3,10 +3,6 @@ import {
   type ComponentRenderUIPart,
 } from '@intent-driven-interface/frontend';
 
-import {
-  readBrowserStorage,
-  writeBrowserStorage,
-} from '../../utils/browser-storage';
 import { componentMap } from './component-map';
 
 const pinsStorageKey = 'flowdock.demo.pins';
@@ -22,7 +18,7 @@ function isRegisteredComponent(id: string): id is keyof typeof componentMap {
 
 export function readDemoPins(): DemoPinnedComponent[] {
   try {
-    const raw = readBrowserStorage(pinsStorageKey);
+    const raw = localStorage.getItem(pinsStorageKey);
     const stored: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(stored)) return [];
     return stored.slice(0, maxDemoPins).flatMap((entry: unknown) => {
@@ -43,15 +39,19 @@ export function readDemoPins(): DemoPinnedComponent[] {
 }
 
 export function saveDemoPins(pins: DemoPinnedComponent[]): void {
-  writeBrowserStorage(
-    pinsStorageKey,
-    JSON.stringify(
-      pins.map(({ componentId, componentInput }) => ({
-        componentId,
-        componentInput,
-      }))
-    )
-  );
+  try {
+    localStorage.setItem(
+      pinsStorageKey,
+      JSON.stringify(
+        pins.map(({ componentId, componentInput }) => ({
+          componentId,
+          componentInput,
+        }))
+      )
+    );
+  } catch {
+    // Pins remain usable in memory when storage is blocked or full.
+  }
 }
 
 export type DemoPinnedComponent = {
