@@ -22,7 +22,7 @@
     "clean": "rm -rf dist",
     "prepack": "turbo run build --filter=@intent-driven-interface/frontend",
     "lint": "eslint .",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit && tsc -p tests/tsconfig.json"
   },
   "engines": {
     "node": ">=22"
