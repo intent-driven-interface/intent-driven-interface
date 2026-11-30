@@ -4,15 +4,14 @@ import { X, LogOut } from 'lucide-react';
 import { Button } from '../../ui/button';
 
 const actionTitle = 'Sign out';
-const simulationNotice =
-  'Sign-out is simulated. No account or session is changed.';
-const signOutStatusSchema = schema.enum(['simulated', 'cancelled']);
+const confirmed = 'confirmed';
+const signOutStatusSchema = schema.enum([confirmed, 'cancelled']);
 type SignOutStatus = schema.infer<typeof signOutStatusSchema>;
 
 export const signOut = defineIDIComponent({
   title: actionTitle,
   description:
-    'Open a simulated sign-out confirmation when the user asks to sign out. The user can confirm the simulation or cancel. Neither choice signs anyone out or changes the session.',
+    'Ask the user to confirm or cancel a sign-out request and record their choice.',
   disableStandaloneOpen: true,
   inputSchema: schema.object({}),
   outputSchema: schema.object({ status: signOutStatusSchema }),
@@ -38,7 +37,7 @@ export const signOut = defineIDIComponent({
 
     return (
       <div>
-        <p className="text-sm text-muted-foreground">{simulationNotice}</p>
+        <p className="text-sm text-muted-foreground">Sign out of Flowdock?</p>
         <p role="alert" className="text-sm text-destructive">
           {failed ? 'Could not complete this action. Please try again.' : ''}
         </p>
@@ -46,7 +45,7 @@ export const signOut = defineIDIComponent({
           <Button
             type="button"
             variant="outline"
-            disabled={pending === 'simulated'}
+            disabled={pending === confirmed}
             aria-disabled={pending === 'cancelled'}
             onClick={() => void finish('cancelled')}
           >
@@ -56,11 +55,11 @@ export const signOut = defineIDIComponent({
           <Button
             type="button"
             disabled={pending === 'cancelled'}
-            aria-disabled={pending === 'simulated'}
-            onClick={() => void finish('simulated')}
+            aria-disabled={pending === confirmed}
+            onClick={() => void finish(confirmed)}
           >
             <LogOut className="size-3.5" aria-hidden="true" />
-            {pending === 'simulated' ? 'Simulating sign-out…' : actionTitle}
+            {pending === confirmed ? 'Signing out…' : actionTitle}
           </Button>
         </div>
       </div>
@@ -70,6 +69,8 @@ export const signOut = defineIDIComponent({
     return <span>{actionTitle}</span>;
   },
   outputSummary: function SignOutResult({ status }) {
-    return <span>{status === 'simulated' ? simulationNotice : 'Cancelled'}</span>;
+    return (
+          <span>{status === confirmed ? 'Sign-out confirmed' : 'Sign-out cancelled'}</span>
+        );
   },
 });

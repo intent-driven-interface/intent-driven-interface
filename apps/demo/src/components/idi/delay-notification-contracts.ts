@@ -57,9 +57,10 @@ export const notificationSchema = schema.discriminatedUnion('channel', [
   }),
   messageSchema.extend({ channel: schema.literal('sms') }),
 ]);
+export const confirmedNotificationStatus = 'confirmed';
 export const outputSchema = schema.discriminatedUnion('status', [
   schema.object({
-    status: schema.literal('simulated'),
+    status: schema.literal(confirmedNotificationStatus),
     shipmentId: schema.string(),
     notification: notificationSchema,
   }),

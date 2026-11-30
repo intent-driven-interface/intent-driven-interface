@@ -70,16 +70,15 @@ export function PinnedComponentsPanel({
                 tabIndex={-1}
                 className="text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                Pinned components
+                Pinned tools
               </h2>
             </div>
             {availablePins.length === 0 ? (
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Pin a component next to its timestamp to reopen it here with the
-                same inputs.
+                Pin a tool in chat to reopen it here with your selections.
               </p>
             ) : (
-              <nav aria-label="Pinned components" className="space-y-2 p-1">
+              <nav aria-label="Pinned tools" className="space-y-2 p-1">
                 {availablePins.map((pin) => (
                   <PinnedComponentItem
                     key={pin.id}

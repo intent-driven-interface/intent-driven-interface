@@ -93,7 +93,7 @@ const outputSchema = schema.discriminatedUnion('status', [
 export const compareCarriers = defineIDIComponent({
   title: actionTitle,
   description:
-    'Open a comparison of three fictional carrier quotes by EUR price, delivery date, and service level. The user can choose a shipment if needed, edit the inclusive delivery deadline, then confirm an eligible quote or cancel. Confirmation records the quote without booking a carrier.',
+    'Compare three carrier quotes by EUR price, delivery date, and service level. The user can choose a shipment if needed, edit the inclusive delivery deadline, then confirm an eligible quote or cancel. Confirmation records the quote without booking a carrier.',
   inputSchema: schema.object({
     shipmentId: shipmentIdInputSchema,
     dispatchDate: schema.iso

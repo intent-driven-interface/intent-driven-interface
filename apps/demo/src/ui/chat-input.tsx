@@ -142,7 +142,7 @@ export function ChatInput({
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Live AI is unavailable.
+            The chat assistant is unavailable.
           </p>
         )}
 

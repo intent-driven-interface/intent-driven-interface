@@ -35,7 +35,7 @@ function focusShipmentsHeading(heading: HTMLHeadingElement | null) {
 export const showShipments = defineIDIComponent({
   title: 'View shipments',
   description:
-    'Show shipments on a map or in a list, filtered by status. The user can change the status filter or view, open shipment details, or review and confirm a demo delivery update. An optional dispatch note is saved in the chat when this card closes and does not change shipments.',
+    'Show shipments on a map or in a list, filtered by status. The user can change the status filter or view, open shipment details, or review and confirm a delivery update. An optional dispatch note is saved in the chat when this card closes and does not change shipments.',
   inputSchema: shipmentSchema,
   outputSchema: schema.object({
     note: schema.string().min(1).max(maxDispatchNoteLength),

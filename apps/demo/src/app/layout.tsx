@@ -3,9 +3,9 @@ import { DevelopmentAgentation } from './development-agentation';
 import '../index.css';
 
 export const metadata: Metadata = {
-  title: 'Flowdock | Intent-Driven Interface live demo',
+  title: 'Flowdock | Shipment workspace',
   description:
-    'Try Intent-Driven Interface in a simulated logistics workspace. Ask to compare carriers, view shipments, or draft a delay notice.',
+    'Track shipments, compare carrier quotes, and prepare customer updates in Flowdock.',
   alternates: { canonical: 'https://www.intent-driven-interface.dev/demo' },
 };
 

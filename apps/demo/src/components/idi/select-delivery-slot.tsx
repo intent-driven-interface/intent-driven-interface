@@ -65,7 +65,7 @@ const outputSchema = schema.discriminatedUnion('status', [
 export const selectDeliverySlot = defineIDIComponent({
   title: actionTitle,
   description:
-    'Open a calendar of sample delivery windows. The user can choose a shipment if needed, change the date, and confirm an available window or cancel. Availability is weekdays from tomorrow, in Europe/Berlin, with one fully booked window per day. Confirmation records the choice without booking or rescheduling a delivery.',
+    'Open a calendar of delivery windows. The user can choose a shipment if needed, change the date, and confirm an available window or cancel. Availability is weekdays from tomorrow, in Europe/Berlin, with one fully booked window per day. Confirmation records the choice without booking or rescheduling a delivery.',
   inputSchema: schema.object({
     shipmentId: shipmentIdInputSchema,
     date: schema.iso

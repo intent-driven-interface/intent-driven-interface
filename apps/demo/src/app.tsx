@@ -34,7 +34,7 @@ const welcomeMessages = defineInitialMessages([
   {
     id: 'initial',
     role: 'assistant',
-    text: 'Welcome to Flowdock. Ask the AI to compare carriers or draft a delay notice. All shipments and actions are simulated.',
+    text: 'Welcome to Flowdock. Which shipment are you working on? I can help you track it, compare carrier quotes, or draft a delay notice.',
   },
 ]);
 

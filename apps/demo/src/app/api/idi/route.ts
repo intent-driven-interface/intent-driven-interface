@@ -80,7 +80,7 @@ export async function POST(request: Request) {
         )
       )
     )
-      return chatError('Attachments are not supported in the demo', 400);
+      return chatError('Chat supports text messages only.', 400);
 
     const retryAfter = reserveDemoGeneration(chatId);
     if (retryAfter !== undefined) {

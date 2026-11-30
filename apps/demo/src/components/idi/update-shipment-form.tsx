@@ -311,9 +311,7 @@ export function UpdateShipmentForm({
             >
               Confirm delivery update?
             </h4>
-            <p className="text-sm text-muted-foreground">
-              This updates the demo only. No real shipment will change.
-            </p>
+
             <dl className="space-y-2 text-sm">
               {reviewedEdit.state && (
                 <ReviewField
@@ -366,7 +364,7 @@ export function UpdateShipmentForm({
               aria-disabled={pending !== null}
               onClick={() => onConfirm(reviewedEdit)}
             >
-              {pending === 'confirmed' ? 'Confirming…' : 'Confirm demo update'}
+              {pending === 'confirmed' ? 'Confirming…' : 'Confirm update'}
             </Button>
           </div>
         </div>

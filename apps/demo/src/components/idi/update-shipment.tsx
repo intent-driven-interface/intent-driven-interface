@@ -27,7 +27,7 @@ type UpdateAction = UpdateOutcome &
 export const updateShipment = defineIDIComponent({
   title: 'Update delivery details',
   description:
-    'Edit a demo shipment’s status, carrier, estimated delivery, delay reason, or current coordinates. The user chooses a shipment if needed, then reviews and confirms the update before any demo data changes.',
+    'Edit a shipment’s status, carrier, estimated delivery, delay reason, or current coordinates. The user chooses a shipment if needed, then reviews the changes before applying them.',
   disableAgentOpen: true,
   inputSchema: schema.object({ shipmentId: shipmentIdInputSchema }),
   outputSchema,

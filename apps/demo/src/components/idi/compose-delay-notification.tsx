@@ -7,6 +7,7 @@ import { Button } from '../../ui/button';
 import {
   channelLabels,
   channelSchema,
+  confirmedNotificationStatus,
   inputSchema,
   maxNotificationMessageLength,
   maxNotificationSubjectLength,
@@ -19,7 +20,7 @@ import { ShipmentPicker } from './shipment-picker';
 import { useShipmentSelection } from './use-shipment-selection';
 
 const actionTitle = 'Compose delay notification';
-const deliverySimulationNotice = 'Delivery remains simulated.';
+
 
 const fieldClassName =
   'min-h-10 w-full min-w-0 rounded-md border border-muted-foreground bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none';
@@ -28,11 +29,11 @@ function focusPreviewHeading(heading: HTMLHeadingElement | null) {
   heading?.focus();
 }
 
-/** Prepare a draft, require human review, and return a simulated outcome only. */
+/** Confirmation records the reviewed message, not a delivery receipt. */
 export const composeDelayNotification = defineIDIComponent({
   title: actionTitle,
   description:
-    'Open an editable delivery-delay notification using only known facts. The user can choose a shipment if needed, select a fictional recipient and Email or SMS, edit the draft, then review the final preview before confirming a simulated send or cancelling. No message is sent and no shipment is changed.',
+    'Draft a delay notice using known shipment details. The user chooses a shipment, recipient, and channel (email or SMS), then reviews the message before confirming or cancelling. Confirmation records the approved notification in chat.',
   inputSchema,
   inputExamples: [
     {
@@ -53,7 +54,7 @@ export const composeDelayNotification = defineIDIComponent({
     const [preview, setPreview] = useState<schema.infer<
       typeof notificationSchema
     > | null>(null);
-    const [busy, setBusy] = useState<'simulated' | 'cancelled' | null>(null);
+    const [busy, setBusy] = useState<schema.infer<typeof outputSchema>['status'] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const finishing = useRef(false);
     const returningFromPreview = useRef(false);
@@ -336,8 +337,7 @@ export const composeDelayNotification = defineIDIComponent({
               </p>
             </section>
             <p className="text-xs text-muted-foreground">
-              Review the recipient and message before sending.{' '}
-              {deliverySimulationNotice}
+              Review the recipient and message before sending.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
               <Button
@@ -356,23 +356,23 @@ export const composeDelayNotification = defineIDIComponent({
               <Button
                 type="button"
                 disabled={busy === 'cancelled'}
-                aria-disabled={busy === 'simulated'}
+                aria-disabled={busy === confirmedNotificationStatus}
                 className="motion-reduce:transition-none"
                 onClick={() =>
                   void finish({
-                    status: 'simulated',
+                    status: confirmedNotificationStatus,
                     shipmentId: shipment.id,
                     notification: preview,
                   })
                 }
               >
-                {busy === 'simulated' && (
+                {busy === confirmedNotificationStatus && (
                   <Loader2
                     aria-hidden="true"
                     className="size-4 motion-safe:animate-spin"
                   />
                 )}
-                {busy === 'simulated' ? 'Sending…' : 'Send notification'}
+                {busy === confirmedNotificationStatus ? 'Sending…' : 'Send notification'}
               </Button>
             </div>
           </div>
@@ -385,7 +385,7 @@ export const composeDelayNotification = defineIDIComponent({
           <Button
             type="button"
             variant="ghost"
-            disabled={busy === 'simulated'}
+            disabled={busy === confirmedNotificationStatus}
             aria-disabled={busy === 'cancelled'}
             className="motion-reduce:transition-none"
             onClick={() => cancelNotification(shipment.id)}
@@ -419,7 +419,7 @@ export const composeDelayNotification = defineIDIComponent({
       <span>
         {output.status === 'cancelled'
           ? 'Delay notification cancelled'
-          : `${channelLabels[output.notification.channel]} · ${output.notification.recipientName} · ${deliverySimulationNotice}`}
+          : `${channelLabels[output.notification.channel]} to ${output.notification.recipientName} · Confirmed`}
       </span>
     );
   },

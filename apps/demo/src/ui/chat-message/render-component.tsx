@@ -97,7 +97,7 @@ export function RenderComponent({
               {pinLabel}
             </Button>
             <span role="status" className="sr-only">
-              {hasPinned ? 'Component pinned.' : ''}
+              {hasPinned ? 'Tool pinned.' : ''}
             </span>
           </>
         )}
