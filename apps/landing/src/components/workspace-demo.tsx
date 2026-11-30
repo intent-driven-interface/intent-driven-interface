@@ -12,8 +12,7 @@ import type { ReactNode, Ref } from 'react';
 import { sections } from './identity';
 
 const bookingRequest = 'Show me next week’s bookings.';
-const campaignRequest =
-  'Help me plan reminders for customers due for maintenance.';
+const campaignRequest = 'Send reminders to customers due for maintenance.';
 const bookingTitle = 'Bookings';
 const bookingWeek = 'Week of Nov 23';
 const campaignTitle = 'Maintenance campaign';
