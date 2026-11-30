@@ -445,7 +445,7 @@ export function WorkspaceDemo() {
       >
         <WorkspaceDemoSize />
         <div
-          className={`col-start-1 row-start-1 grid min-w-0 md:transition-[grid-template-columns] md:duration-500 motion-reduce:transition-none ${pinned ? 'md:grid-cols-[11rem_minmax(0,1fr)]' : 'md:grid-cols-[0rem_minmax(0,1fr)]'}`}
+          className={`col-start-1 row-start-1 grid min-w-0 md:motion-safe:transition-[grid-template-columns] md:motion-safe:duration-500 motion-reduce:transition-none ${pinned ? 'md:grid-cols-[11rem_minmax(0,1fr)]' : 'md:grid-cols-[0rem_minmax(0,1fr)]'}`}
         >
           {showMobileSidebar && (
             <div

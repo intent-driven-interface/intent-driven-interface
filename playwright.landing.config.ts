@@ -1,11 +1,12 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 const port = 3101;
 const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './tests/landing',
-  use: { browserName: 'chromium', baseURL, trace: 'retain-on-failure' },
+  workers: 3,
+  use: { baseURL, trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
     {
@@ -24,6 +25,8 @@ export default defineConfig({
         hasTouch: true,
       },
     },
+    { name: 'phone-webkit', use: { ...devices['iPhone 13'] } },
+    { name: 'desktop-firefox', use: { ...devices['Desktop Firefox'] } },
   ],
   webServer: {
     command: `npm run build:landing && npm exec --workspace=landing -- next start --hostname 127.0.0.1 --port ${port}`,

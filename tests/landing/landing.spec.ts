@@ -33,9 +33,19 @@ async function openOffscreenPreview(page: Page) {
   return demo;
 }
 
-test('keyboard navigation and landing-page destinations', async ({ page }) => {
+// macOS WebKit uses Option+Tab to include links and buttons in keyboard navigation.
+function nextControlKey(browserName: string) {
+  return browserName === 'webkit' && process.platform === 'darwin'
+    ? 'Alt+Tab'
+    : 'Tab';
+}
+
+test('keyboard navigation and landing-page destinations', async ({
+  page,
+  browserName,
+}) => {
   await page.goto('/');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(nextControlKey(browserName));
   await expect(
     page.getByRole('link', { name: 'Skip to content' })
   ).toBeFocused();
@@ -102,12 +112,13 @@ test('scroll starts playback; stop holds the preview and replay finishes', async
 test('keyboard focus holds the calendar until the visitor pins it', async ({
   page,
   viewport,
+  browserName,
 }) => {
   const demo = await openOffscreenPreview(page);
   await demo.conversation.scrollIntoViewIfNeeded();
   await demo.stop.focus();
   await expect(demo.pin).toBeVisible();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(nextControlKey(browserName));
   await expect(demo.pin).toBeFocused();
   await page.clock.fastForward(10_000);
   await expect(demo.pin).toBeFocused();
