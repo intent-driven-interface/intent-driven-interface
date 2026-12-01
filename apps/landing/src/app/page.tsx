@@ -250,34 +250,36 @@ function Developers() {
       id={sections.developers}
       className="border-y border-ink bg-sunflower"
     >
-      <div className="mx-auto grid max-w-spread items-start gap-10 px-5 py-14 sm:px-10 md:py-16 lg:grid-cols-[5fr_7fr] lg:gap-14 lg:px-16 lg:py-22">
-        <div>
+      <div className="mx-auto grid max-w-spread items-start gap-10 px-5 py-14 sm:px-10 md:py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:px-16 lg:py-20">
+        <div className="max-w-lg">
           <p className={labelStyle}>For developers</p>
-          <h2 className="mt-5 font-display text-section leading-none tracking-display">
+          <h2 className="mt-6 text-balance font-display text-5xl leading-none tracking-tight lg:text-6xl">
             Bring your React components <em className="inline-block">into the flow.</em>
           </h2>
-          <p className="mt-5 max-w-lg text-lg leading-relaxed">
+          <p className="mt-6 max-w-md leading-relaxed">
             “Show me our bookings from Halloween onward.” The model chooses the
-            bookings view and sets <code>startDate</code> to October 31. Your
+            bookings view and sets <code className="text-sm">startDate</code> to October 31. Your
             app renders the calendar with its own booking data.
           </p>
-          <p className="mt-4 max-w-lg leading-relaxed">
-            Using a coding agent?{' '}
-            <a href={`${sourceUrl}#add-skills-to-your-coding-agent`} className="font-medium underline underline-offset-4">
+          <p className="mt-6 leading-relaxed">
+
+            <a href={`${sourceUrl}#add-skills-to-your-coding-agent`} className="underline underline-offset-4">
               Add the IDI skills
-            </a>.
+            </a> to your coding agent.
           </p>
-          <div className="mt-7 grid grid-cols-2 items-center gap-2 md:flex md:gap-6">
+          <div className="mt-8 grid grid-cols-2 items-center gap-2 md:flex md:gap-6">
             <DocsLink
               className={`${actionStyle} bg-ink text-paper hover:bg-muted max-md:min-h-13 max-md:gap-2 max-md:px-2 max-md:text-sm`}
             />
-            <SourceLink className="inline-flex items-center gap-2 font-medium underline underline-offset-4 max-md:min-h-13 max-md:justify-center max-md:border max-md:border-ink max-md:text-sm max-md:no-underline" />
           </div>
         </div>
-        <div className="grid min-w-0 gap-4">
+        <div className="min-w-0 divide-y divide-rule border border-ink bg-paper shadow-print max-md:-mr-5 max-md:border-r-0 max-md:shadow-code-edge sm:max-md:-mr-10">
           {bookingExamples.map(({ filename, code }) => (
-            <figure key={filename} className="min-w-0 border border-ink bg-paper shadow-print max-md:-mr-5 max-md:border-r-0 max-md:shadow-code-edge max-md:sm:-mr-10">
-              <pre tabIndex={0} aria-label={filename} className="overflow-x-auto p-4 font-mono text-xs leading-6 sm:p-5 sm:text-sm">
+            <figure key={filename}>
+              <figcaption className="border-b border-rule px-4 py-2 font-mono text-xs text-muted sm:px-5">
+                {filename}
+              </figcaption>
+              <pre tabIndex={0} aria-label={filename} className="overflow-x-auto p-4 font-mono text-xs leading-5 sm:p-5">
                 <code>{code}</code>
               </pre>
             </figure>
