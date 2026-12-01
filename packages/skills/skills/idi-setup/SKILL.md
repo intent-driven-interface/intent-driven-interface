@@ -20,7 +20,7 @@ Inspect the host's routes, auth, and storage first. Reuse what exists and ask ab
 
 ## Add persistence only when needed
 
-- Bind `onMessageUpdate` to the authorized chat. Upsert the complete `IDIChatMessage` by message ID within that chat and preserve `message.metadata.timestamp`. Return the write promise if acknowledgment must confirm storage. A background write can fail after acknowledgment, so the host owns its ordering and retries. See [how saving works](../../dist/docs/chat-history-and-pins.md#save-a-message).
+- Pass `onMessageUpdate` to `handleChatRequest(body, { onMessageUpdate })` for the authorized chat. Upsert the complete `IDIChatMessage` by message ID within that chat and preserve `message.metadata.timestamp`. Return the write promise if acknowledgment must confirm storage. A background write can fail after acknowledgment, so the host owns its ordering and retries. See [how saving works](../../dist/docs/chat-history-and-pins.md#save-a-message).
 - Load and order the authorized history before creating the chat. Validate it with `idiMessagesSchema.safeParseAsync` from `@intent-driven-interface/backend/api-contracts` and pass it as `initialMessages`. `useIDI` does not fetch history or replace the current conversation when only `initialMessages` changes. See the [resume example](../../dist/docs/chat-history-and-pins.md#resume-a-chat).
 
 If users need shortcuts, [store pins](../../dist/docs/chat-history-and-pins.md#pin-a-component) as component IDs and current inputs, not outputs. Respect [standalone-open restrictions](../../dist/docs/follow-up-components.md#control-how-components-open) for pins and history reopen actions.

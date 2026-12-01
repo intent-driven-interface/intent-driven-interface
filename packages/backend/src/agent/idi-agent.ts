@@ -30,7 +30,10 @@ export type IDIAgentOptions = AgentGenerationSettings & {
 
   /** Appended to the shared base instructions from {@link defaultAgentSettings}. */
   instructions?: string;
+};
 
+/** Host-supplied options scoped to a single chat request. */
+export type IDIChatRequestOptions = {
   /** Return a promise to wait for a write, or schedule background work in the host and return void. */
   onMessageUpdate?: OnMessageUpdate;
 };
@@ -50,7 +53,6 @@ export class IDIAgent {
   private readonly instructions: string;
   private readonly tools: ToolSet;
 
-  private readonly onMessageUpdate?: OnMessageUpdate;
 
   constructor({
     model,
@@ -60,7 +62,6 @@ export class IDIAgent {
     maxOutputTokens,
     instructions: additionalInstructions,
     componentSchemas,
-    onMessageUpdate,
   }: IDIAgentOptions) {
     this.generationSettings = {
       model,
@@ -71,7 +72,7 @@ export class IDIAgent {
     };
 
     this.tools = buildComponentTools(componentSchemas);
-    this.onMessageUpdate = onMessageUpdate;
+
 
     const defaultInstructionsTrimmed = defaultAgentSettings.instructions
       .toString()
@@ -86,7 +87,10 @@ export class IDIAgent {
   }
 
   /** Streams a model turn or acknowledges a component update. */
-  public async handleChatRequest(body: unknown): Promise<Response> {
+  public async handleChatRequest(
+    body: unknown,
+    { onMessageUpdate }: IDIChatRequestOptions = {}
+  ): Promise<Response> {
     const requestLogger = logger.child(getTraceContext());
     const parsedBody = await idiRequestBodySchema.safeParseAsync(body);
 
@@ -98,7 +102,7 @@ export class IDIAgent {
     const request = parsedBody.data;
     const publishUpdate = async (message: IDIChatMessage) => {
       try {
-        await this.onMessageUpdate?.(message);
+        await onMessageUpdate?.(message);
       } catch (error) {
         requestLogger.error(messageUpdateFailure, { error });
         // Do not disclose errors from the host's storage to chat clients.
@@ -132,7 +136,7 @@ export class IDIAgent {
         instructions: this.instructions,
         tools: this.tools,
       },
-      this.onMessageUpdate ? publishUpdate : undefined
+      onMessageUpdate ? publishUpdate : undefined
     );
   }
 }

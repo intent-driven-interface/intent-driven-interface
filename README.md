@@ -116,19 +116,21 @@ import { getUserFromRequest } from './auth';
 import { componentSchemas } from './component-schemas';
 import { messagesTable } from './db';
 
+const agent = new IDIAgent({
+  componentSchemas,
+  model: gateway('openai/gpt-oss-20b'),
+  providerOptions: { gateway: { order: ['groq'], sort: 'ttft' } },
+  instructions: 'Be a kind, quick-witted guide. Help first, joke when it fits.',
+});
+
 export async function POST(request: Request): Promise<Response> {
   const user = await getUserFromRequest(request);
   if (!user) return new Response(null, { status: 401 });
 
   const body: unknown = await request.json().catch(() => null);
-  const agent = new IDIAgent({
-    componentSchemas,
-    model: gateway('openai/gpt-oss-20b'),
-    providerOptions: { gateway: { order: ['groq'], sort: 'ttft' } },
-    instructions: 'Be a kind, quick-witted guide. Help first, joke when it fits.',
+  return agent.handleChatRequest(body, {
     onMessageUpdate: (message) => messagesTable.upsert(user.id, message),
   });
-  return agent.handleChatRequest(body);
 }
 ```
 

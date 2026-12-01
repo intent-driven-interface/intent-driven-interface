@@ -1,6 +1,6 @@
 import { idiRequestBodySchema } from '@intent-driven-interface/backend/api-contracts';
 
-import { createDemoAgent } from '../../../server/idi/agent';
+import { demoAgent } from '../../../server/idi/agent';
 import { isDemoAIAvailable } from '../../../server/idi/ai-availability';
 
 export const runtime = 'nodejs';
@@ -30,5 +30,5 @@ export async function POST(request: Request) {
       );
   }
 
-  return createDemoAgent().handleChatRequest(body);
+  return demoAgent.handleChatRequest(body);
 }

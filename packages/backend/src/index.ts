@@ -3,6 +3,7 @@ export { defaultAgentSettings } from './agent/default.instructions.js';
 export {
   IDIAgent,
   type IDIAgentOptions,
+  type IDIChatRequestOptions,
   type OnMessageUpdate,
 } from './agent/idi-agent.js';
 export {
