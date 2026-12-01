@@ -3,7 +3,7 @@
 import { defineComponent } from '@intent-driven-interface/frontend';
 import { useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { useDemoAIAvailable } from '../../domain/demo-ai-context';
+
 import { Button } from '../../ui/button';
 import {
   berlinTimeZone,
@@ -57,7 +57,7 @@ export const selectDeliverySlot = defineComponent<
     closeComponent,
   }) {
     const id = useId();
-    const aiAvailable = useDemoAIAvailable();
+
     const [busy, setBusy] = useState<DeliverySlotOutcome['status'] | null>(
       null
     );
@@ -117,7 +117,7 @@ export const selectDeliverySlot = defineComponent<
       try {
         await closeComponent({
           setComponentOutput: output,
-          agentFollowUp: output.status === 'confirmed' && aiAvailable,
+          agentFollowUp: output.status === 'confirmed',
         });
       } catch {
         setError('Could not save your selection. Please try again.');

@@ -127,8 +127,7 @@ export async function POST(request: Request): Promise<Response> {
   const user = await getUserFromRequest(request);
   if (!user) return new Response(null, { status: 401 });
 
-  const body: unknown = await request.json().catch(() => null);
-  return agent.handleChatRequest(body, {
+  return agent.handleChatRequest(request, {
     onMessageUpdate: (message) => messagesTable.upsert(user.id, message),
   });
 }
@@ -142,7 +141,7 @@ IDI requires an [AI SDK](https://ai-sdk.dev) model. The example uses [Vercel AI 
 
 For `gpt-oss-20b` on Vercel AI Gateway, we recommend the routing options shown above: prefer Groq and sort by time to first token (`ttft`).
 
-To use a different provider or a model you host yourself, pass its AI SDK model instance as `model`. Set optional generation settings such as `temperature`, `reasoning`, `maxOutputTokens`, and `providerOptions` alongside `model`.
+To use a different provider or a model you host yourself, pass its AI SDK model instance as `model`. Set optional generation settings such as `temperature`, `reasoning`, `maxOutputTokens`, and `providerOptions` alongside `model`. The default context budget is 16,384 tokens; set `modelContextWindowTokens` to match your deployment. See [request and context limits](docs/http-api.md#request-and-context-limits).
 
 #### Customize the assistant with `instructions`
 

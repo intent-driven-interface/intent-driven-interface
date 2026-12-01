@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { DemoAIAvailability } from './domain/demo-ai-context';
+
 import { DemoShipmentsProvider } from './domain/demo-shipments';
 
 // Pins are initialized from this browser's local storage.
@@ -18,12 +18,10 @@ const App = dynamic(() => import('./app').then((module) => module.App), {
   ),
 });
 
-export function ChatWorkspace({ aiAvailable }: { aiAvailable: boolean }) {
+export function ChatWorkspace() {
   return (
-    <DemoAIAvailability value={aiAvailable}>
-      <DemoShipmentsProvider>
-        <App />
-      </DemoShipmentsProvider>
-    </DemoAIAvailability>
+    <DemoShipmentsProvider>
+      <App />
+    </DemoShipmentsProvider>
   );
 }

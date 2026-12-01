@@ -6,6 +6,7 @@ export {
   type IDIChatRequestOptions,
   type OnMessageUpdate,
 } from './agent/idi-agent.js';
+export { IDIRequestError } from './agent/idi-request-error.js';
 export {
   trimMessagesForAgent,
   AGENT_CONTEXT_MAX_MESSAGES,

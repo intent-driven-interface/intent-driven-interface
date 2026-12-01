@@ -6,8 +6,8 @@ import { type ToolSet } from 'ai';
 
 import {
   hasStreamingParts,
-  idiRequestBodySchema,
   type IDIChatMessage,
+  type IDIGenerationRequest,
 } from '../api-contracts.js';
 import { type ComponentSchemas } from '../component-schemas.js';
 import {
@@ -16,6 +16,9 @@ import {
 } from '../generation/agent-turn.stream.js';
 import { buildComponentTools } from '../generation/component-schemas-to-tools.conversion.js';
 import { defaultAgentSettings } from './default.instructions.js';
+
+import { IDIRequestError } from './idi-request-error.js';
+import { readIDIRequestBody } from './read-idi-request-body.js';
 
 const logger = createLoggerForModule(import.meta.url);
 const messageUpdateFailure = 'Message update failed';
@@ -30,6 +33,9 @@ export type IDIAgentOptions = AgentGenerationSettings & {
 
   /** Appended to the shared base instructions from {@link defaultAgentSettings}. */
   instructions?: string;
+
+  /** Check a validated generation request before persistence or model use. Throw IDIRequestError to reject it. */
+  beforeGenerate?: (request: IDIGenerationRequest) => void | Promise<void>;
 };
 
 /** Host-supplied options scoped to a single chat request. */
@@ -52,27 +58,18 @@ export class IDIAgent {
   private readonly generationSettings: AgentGenerationSettings;
   private readonly instructions: string;
   private readonly tools: ToolSet;
-
+  private readonly beforeGenerate: IDIAgentOptions['beforeGenerate'];
 
   constructor({
-    model,
-    providerOptions,
-    reasoning,
-    temperature,
-    maxOutputTokens,
     instructions: additionalInstructions,
     componentSchemas,
+    beforeGenerate,
+    ...generationSettings
   }: IDIAgentOptions) {
-    this.generationSettings = {
-      model,
-      providerOptions,
-      reasoning,
-      temperature,
-      maxOutputTokens,
-    };
+    this.generationSettings = generationSettings;
+    this.beforeGenerate = beforeGenerate;
 
     this.tools = buildComponentTools(componentSchemas);
-
 
     const defaultInstructionsTrimmed = defaultAgentSettings.instructions
       .toString()
@@ -86,57 +83,60 @@ export class IDIAgent {
       (additionalInstructionsTrimmed ?? '');
   }
 
-  /** Streams a model turn or acknowledges a component update. */
+  /**
+   * Reads and validates the incoming POST, then streams a reply or acknowledges a component update.
+   * Failures before streaming are returned as JSON error responses.
+   */
   public async handleChatRequest(
-    body: unknown,
+    request: Request,
     { onMessageUpdate }: IDIChatRequestOptions = {}
   ): Promise<Response> {
     const requestLogger = logger.child(getTraceContext());
-    const parsedBody = await idiRequestBodySchema.safeParseAsync(body);
 
-    if (!parsedBody.success) {
-      requestLogger.warn('Invalid idi payload');
-      return Response.json({ error: 'Invalid payload' }, { status: 400 });
-    }
-
-    const request = parsedBody.data;
     const publishUpdate = async (message: IDIChatMessage) => {
       try {
         await onMessageUpdate?.(message);
       } catch (error) {
         requestLogger.error(messageUpdateFailure, { error });
         // Do not disclose errors from the host's storage to chat clients.
-        throw new Error(messageUpdateFailure, { cause: error });
+        throw new IDIRequestError(500, messageUpdateFailure);
       }
     };
 
     try {
-      if ('message' in request) {
-        await publishUpdate(request.message);
+      const body = await readIDIRequestBody(request);
+      if ('message' in body) {
+        await publishUpdate(body.message);
         return new Response(null, { status: 204 });
       }
-
-      // History is not a batch of updates. A component follow-up already reported
-      // its final assistant snapshot before requesting this turn.
-      const latest = request.messages.at(-1);
-      if (latest?.role === 'user' && !hasStreamingParts(latest)) {
-        await publishUpdate(latest);
+      await this.beforeGenerate?.(body);
+      // Component continuations have already published their final assistant snapshot.
+      const latest = body.messages.at(-1);
+      requestLogger.info('Generating IDI response', {
+        messageCount: body.messages.length,
+      });
+      return await streamAgentTurn(
+        body,
+        {
+          ...this.generationSettings,
+          instructions: this.instructions,
+          tools: this.tools,
+        },
+        onMessageUpdate ? publishUpdate : undefined,
+        onMessageUpdate && latest?.role === 'user' && !hasStreamingParts(latest)
+          ? () => publishUpdate(latest)
+          : undefined
+      );
+    } catch (error) {
+      if (error instanceof IDIRequestError) {
+        requestLogger.warn('Chat request rejected', { status: error.status });
+        return Response.json(
+          { error: error.message },
+          { status: error.status }
+        );
       }
-    } catch {
-      return Response.json({ error: messageUpdateFailure }, { status: 500 });
+      requestLogger.error('Chat request failed', { error });
+      return Response.json({ error: 'Chat request failed' }, { status: 500 });
     }
-
-    requestLogger.info('Generating IDI response', {
-      messageCount: request.messages.length,
-    });
-    return streamAgentTurn(
-      request,
-      {
-        ...this.generationSettings,
-        instructions: this.instructions,
-        tools: this.tools,
-      },
-      onMessageUpdate ? publishUpdate : undefined
-    );
   }
 }
