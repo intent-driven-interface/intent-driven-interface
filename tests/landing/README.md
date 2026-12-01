@@ -16,11 +16,3 @@ Layout checks run in every engine. Screenshot comparisons use macOS Chromium bec
 ```sh
 npm run test:landing -- --grep 'showcase screenshot' --update-snapshots
 ```
-
-## Check a deployment
-
-Run the smoke check against a public production or preview origin that serves both apps. It follows **Try the live demo** into a new tab and checks that the demo has finished loading, without sending an AI request:
-
-```sh
-DEPLOYMENT_BASE_URL=https://www.intent-driven-interface.dev npm run test:deployment
-```
