@@ -1,4 +1,5 @@
-import { defineComponentMap } from '@intent-driven-interface/frontend';
+import type { ComponentsFor } from '@intent-driven-interface/frontend';
+import type { componentSchemas } from './component-schemas';
 import { showShipments } from './shipments';
 import { shipmentDetails } from './shipment-details';
 import { signOut } from './sign-out';
@@ -7,7 +8,7 @@ import { compareCarriers } from './compare-carriers';
 import { composeDelayNotification } from './compose-delay-notification';
 import { updateShipment } from './update-shipment';
 
-export const componentMap = defineComponentMap({
+export const components: ComponentsFor<typeof componentSchemas> = {
   showShipments,
   shipmentDetails,
   updateShipment,
@@ -15,5 +16,4 @@ export const componentMap = defineComponentMap({
   selectDeliverySlot,
   compareCarriers,
   composeDelayNotification,
-});
-˝
+};

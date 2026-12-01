@@ -1,10 +1,8 @@
 import { type IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
 import { type ToolUIPart } from 'ai';
 
-import {
-  isComponentId,
-  type ComponentMap,
-} from '../component-map/define-component-map.js';
+import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import { isComponentId } from '../component-map/is-component-id.js';
 import {
   canMutateComponentMessage,
   mapComponentMessages,
@@ -23,17 +21,17 @@ const getLatestPart = (messages: IDIChatMessage[]) =>
 
 const isRegisteredComponentPart = (
   part: ToolUIPart,
-  componentMap: ComponentMap
-) => isComponentId(componentMap, getComponentIdFromToolType(part.type));
+  componentSchemas: ComponentSchemas
+) => isComponentId(componentSchemas, getComponentIdFromToolType(part.type));
 
 export const finalizeDisplacedComponents = (
   messages: IDIChatMessage[],
-  componentMap: ComponentMap,
+  componentSchemas: ComponentSchemas,
   keepLatest: boolean
 ) => {
   const lastPart = keepLatest ? getLatestPart(messages) : undefined;
   return mapComponentMessages(messages, (part) =>
-    part !== lastPart && isRegisteredComponentPart(part, componentMap)
+    part !== lastPart && isRegisteredComponentPart(part, componentSchemas)
       ? finalizeComponentPart(part)
       : part
   );
@@ -42,7 +40,7 @@ export const finalizeDisplacedComponents = (
 /** Checks before reconciling: SDK setMessages emits even for an unchanged array. */
 export const hasInactiveComponents = (
   messages: IDIChatMessage[],
-  componentMap: ComponentMap
+  componentSchemas: ComponentSchemas
 ): boolean =>
   messages.some(
     (message, messageIndex) =>
@@ -50,7 +48,7 @@ export const hasInactiveComponents = (
       message.parts.some(
         (part, partIndex) =>
           isComponentToolPart(part) &&
-          isRegisteredComponentPart(part, componentMap) &&
+          isRegisteredComponentPart(part, componentSchemas) &&
           !readToolMetadata(part).closedAt &&
           (messageIndex !== messages.length - 1 ||
             partIndex !== message.parts.length - 1)

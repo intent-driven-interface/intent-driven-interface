@@ -1,29 +1,5 @@
-import { type JSONSchema7, type UIMessage } from 'ai';
+import { type UIMessage } from 'ai';
 import { z } from 'zod';
-
-
-const componentIdSchema = z.string().min(1);
-const jsonObjectSchema = z.record(z.string(), z.json());
-
-// Trust the frontend to generate valid JSON Schema; check only the wire shape.
-const serializedToolSchema = z.custom<JSONSchema7>(
-  (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
-  'Expected a JSON Schema object'
-);
-
-export const componentMapSchema = z.record(
-  componentIdSchema,
-  z.object({
-    title: z.string().optional(),
-    description: z.string().optional(),
-    inputSchema: serializedToolSchema,
-    inputExamples: z.array(jsonObjectSchema).optional(),
-    outputSchema: serializedToolSchema.optional(),
-  })
-);
-
-/** Component tool definitions sent over the wire, without React components. */
-export type ComponentMapForBackend = z.infer<typeof componentMapSchema>;
 
 const messageMetadataSchema = z.object({ timestamp: z.iso.datetime({ offset: true }) });
 const timestampedMessageSchema = z.looseObject({ metadata: messageMetadataSchema });
@@ -126,12 +102,10 @@ export const idiMessagesSchema = z
     return z.NEVER;
   });
 
-
 const generationRequestSchema = z.strictObject({
   messages: idiMessagesSchema.refine((messages) => messages.length > 0, {
     message: 'Expected at least one message',
   }),
-  componentMap: componentMapSchema,
 });
 
 export type IDIGenerationRequest = z.infer<typeof generationRequestSchema>;

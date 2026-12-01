@@ -1,8 +1,13 @@
-import { schema } from '@intent-driven-interface/frontend';
+import {
+  defineComponentSchema,
+  schema,
+} from '@intent-driven-interface/backend/component-schemas';
 import { shipmentIdInputSchema } from './shipment-input';
 
+export const delayNotificationTitle = 'Compose delay notification';
+
 // Demo contacts are intentionally independent of shipment data.
-export const recipientIdSchema = schema.enum(['alex', 'sam']);
+const recipientIdSchema = schema.enum(['alex', 'sam']);
 export const recipients: Record<
   schema.infer<typeof recipientIdSchema>,
   { name: string; email: string; sms: string }
@@ -14,13 +19,13 @@ export const recipients: Record<
   },
   sam: { name: 'Sam Taylor', email: 'sam@example.com', sms: '+1 202-555-0102' },
 };
-export const channelSchema = schema.enum(['email', 'sms']);
+const channelSchema = schema.enum(['email', 'sms']);
 export const channelLabels = { email: 'Email', sms: 'SMS' };
 export const maxNotificationSubjectLength = 180;
 export const maxNotificationMessageLength = 1_200;
 
 /** Editable inputs retain the email subject when the user switches to SMS. */
-export const inputSchema = schema.object({
+const inputSchema = schema.object({
   shipmentId: shipmentIdInputSchema,
   recipientId: recipientIdSchema
     .nullable()
@@ -50,7 +55,7 @@ const messageSchema = schema.object({
   destination: schema.string(),
   message: schema.string().trim().min(1).max(maxNotificationMessageLength),
 });
-export const notificationSchema = schema.discriminatedUnion('channel', [
+const notificationSchema = schema.discriminatedUnion('channel', [
   messageSchema.extend({
     channel: schema.literal('email'),
     subject: schema.string().trim().min(1).max(maxNotificationSubjectLength),
@@ -58,7 +63,7 @@ export const notificationSchema = schema.discriminatedUnion('channel', [
   messageSchema.extend({ channel: schema.literal('sms') }),
 ]);
 export const confirmedNotificationStatus = 'confirmed';
-export const outputSchema = schema.discriminatedUnion('status', [
+const outputSchema = schema.discriminatedUnion('status', [
   schema.object({
     status: schema.literal(confirmedNotificationStatus),
     shipmentId: schema.string(),
@@ -69,3 +74,32 @@ export const outputSchema = schema.discriminatedUnion('status', [
     shipmentId: schema.string().nullable(),
   }),
 ]);
+
+export type DelayNotificationPreview = schema.infer<typeof notificationSchema>;
+export type DelayNotificationOutcome = schema.infer<typeof outputSchema>;
+export const notificationRecipientIds = recipientIdSchema.options;
+export const notificationChannels = channelSchema.options;
+
+export function parseNotificationRecipientId(value: string) {
+  const parsed = recipientIdSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Confirmation records the reviewed message, not a delivery receipt. */
+export const composeDelayNotificationSchema = defineComponentSchema({
+  title: delayNotificationTitle,
+  description:
+    'Draft a delay notice using known shipment details. The user chooses a shipment, recipient, and channel (email or SMS), then reviews the message before confirming or cancelling. Confirmation records the approved notification in chat.',
+  inputSchema,
+  inputExamples: [
+    {
+      shipmentId: null,
+      recipientId: 'alex',
+      channel: 'sms',
+      subject: '',
+      message:
+        'Hi, your delivery is delayed. We’re sorry for the inconvenience.',
+    },
+  ],
+  outputSchema,
+});

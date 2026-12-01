@@ -1,8 +1,13 @@
 import type { OpenComponent } from '@intent-driven-interface/frontend';
 import { Pin } from 'lucide-react';
 import { useLayoutEffect, useRef, type Ref } from 'react';
-import { componentMap } from '../components/idi/component-map';
-import type { DemoPinnedComponent } from '../components/idi/pinned-component';
+import type { componentSchemas } from '../components/idi/component-schemas';
+import { components } from '../components/idi/components';
+import {
+  canOpenDemoComponentStandalone,
+  parseDemoPinInput,
+  type DemoPinnedComponent,
+} from '../components/idi/pinned-component';
 import { cn } from '../utils/cn';
 import { Button } from './button';
 
@@ -21,7 +26,7 @@ export function PinnedComponentsPanel({
   id: string;
   panelRef: Ref<HTMLElement>;
   pinnedComponents: DemoPinnedComponent[];
-  openComponent: OpenComponent<typeof componentMap>;
+  openComponent: OpenComponent<typeof componentSchemas>;
   disabled: boolean;
   isOpen: boolean;
   isOpenOnDesktop: boolean;
@@ -33,8 +38,8 @@ export function PinnedComponentsPanel({
     if (isOpenOnMobile) headingRef.current?.focus();
   }, [isOpenOnMobile]);
 
-  const availablePins = pinnedComponents.filter(
-    (pin) => !componentMap[pin.componentId].disableStandaloneOpen
+  const availablePins = pinnedComponents.filter(({ componentId }) =>
+    canOpenDemoComponentStandalone(componentId)
   );
 
   return (
@@ -105,15 +110,14 @@ function PinnedComponentItem({
 }: {
   pin: DemoPinnedComponent;
   disabled: boolean;
-  openComponent: OpenComponent<typeof componentMap>;
+  openComponent: OpenComponent<typeof componentSchemas>;
   onOpen: () => void;
 }) {
   const { componentId, componentInput } = pin;
-  const component = componentMap[componentId];
-  const savedInput = component.inputSchema.safeParse(componentInput);
-  if (!savedInput.success) return null;
-  const Summary = component.componentSummary;
-  const summaryProps = { componentInput: savedInput.data };
+  const savedInput = parseDemoPinInput(componentId, componentInput);
+  if (savedInput === undefined) return null;
+  const Summary = components[componentId].componentSummary;
+  const summaryProps = { componentInput: savedInput };
 
   return (
     <Button
@@ -123,7 +127,7 @@ function PinnedComponentItem({
       title="Reopen with saved inputs"
       className="h-auto min-h-11 w-full justify-start whitespace-normal wrap-anywhere border border-sidebar-border px-3 py-3 text-left motion-reduce:transition-none"
       onClick={() => {
-        openComponent(componentId, savedInput.data);
+        openComponent(componentId, savedInput);
         onOpen();
       }}
     >

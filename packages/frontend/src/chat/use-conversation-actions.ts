@@ -2,8 +2,8 @@ import type { UseChatHelpers } from '@ai-sdk/react';
 import type { IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-import type { ComponentMap } from '../component-map/define-component-map.js';
-import type { OpenComponent } from '../component-map/define-idi-component.js';
+import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import type { OpenComponent } from '../component-map/define-component.js';
 import {
   closeInactiveComponents,
   closeOpenComponents,
@@ -15,7 +15,7 @@ import { createAppendComponentMessage } from '../lifecycle/open-component.js';
 import type { NotifyMessageUpdate } from '../transport/use-message-updates.js';
 
 /** Coordinates chat turns with local actions so a new turn sees finalized components. */
-export function useConversationActions<COMPONENT_MAP extends ComponentMap>(
+export function useConversationActions<Schemas extends ComponentSchemas>(
   {
     messages,
     status,
@@ -25,7 +25,7 @@ export function useConversationActions<COMPONENT_MAP extends ComponentMap>(
     UseChatHelpers<IDIChatMessage>,
     'messages' | 'status' | 'setMessages' | 'sendMessage'
   >,
-  components: COMPONENT_MAP,
+  componentSchemas: Schemas,
   notifyMessageUpdate: NotifyMessageUpdate
 ) {
   const activeTurn = useRef<Promise<void> | undefined>(undefined);
@@ -39,15 +39,15 @@ export function useConversationActions<COMPONENT_MAP extends ComponentMap>(
     if (
       status === 'ready' &&
       !isClosingComponent(setMessages) &&
-      hasInactiveComponents(messages, components)
+      hasInactiveComponents(messages, componentSchemas)
     ) {
       void closeInactiveComponents(
         setMessages,
         notifyMessageUpdate,
-        components
+        componentSchemas
       ).catch(() => undefined);
     }
-  }, [messages, status, setMessages, notifyMessageUpdate, components]);
+  }, [messages, status, setMessages, notifyMessageUpdate, componentSchemas]);
 
   const sendAgentTurn = useCallback(
     async (text?: string) => {
@@ -64,7 +64,11 @@ export function useConversationActions<COMPONENT_MAP extends ComponentMap>(
       // Claim the turn before invoking callbacks that may synchronously trigger another action.
       const turn = Promise.resolve().then(async () => {
         if (text === undefined) return sendMessage();
-        await closeOpenComponents(setMessages, notifyMessageUpdate, components);
+        await closeOpenComponents(
+          setMessages,
+          notifyMessageUpdate,
+          componentSchemas
+        );
         await sendMessage({
           text,
           metadata: { timestamp: new Date().toISOString() },
@@ -77,22 +81,28 @@ export function useConversationActions<COMPONENT_MAP extends ComponentMap>(
         activeTurn.current = undefined;
       }
     },
-    [canInteract, setMessages, sendMessage, notifyMessageUpdate, components]
+    [
+      canInteract,
+      setMessages,
+      sendMessage,
+      notifyMessageUpdate,
+      componentSchemas,
+    ]
   );
 
   const appendComponentMessage = useMemo(
     () =>
       createAppendComponentMessage(
         setMessages,
-        components,
+        componentSchemas,
         notifyMessageUpdate,
         canInteract
       ),
-    [setMessages, components, notifyMessageUpdate, canInteract]
+    [setMessages, componentSchemas, notifyMessageUpdate, canInteract]
   );
-  const openComponent = useCallback<OpenComponent<COMPONENT_MAP>>(
+  const openComponent = useCallback<OpenComponent<Schemas>>(
     (componentId, ...[input]) => {
-      if (components[componentId]?.disableStandaloneOpen) {
+      if (componentSchemas[componentId]?.disableStandaloneOpen) {
         console.error(
           `Standalone open is disabled for component '${componentId}'.`
         );
@@ -100,7 +110,7 @@ export function useConversationActions<COMPONENT_MAP extends ComponentMap>(
       }
       appendComponentMessage(componentId, { initial: input ?? {} });
     },
-    [appendComponentMessage, components]
+    [appendComponentMessage, componentSchemas]
   );
 
   return {

@@ -1,9 +1,10 @@
 import {
+  getComponentInputSchema,
   schema,
-  type ComponentRenderUIPart,
-} from '@intent-driven-interface/frontend';
+} from '@intent-driven-interface/backend/component-schemas';
+import type { ComponentRenderUIPart } from '@intent-driven-interface/frontend';
 
-import { componentMap } from './component-map';
+import { componentSchemas } from './component-schemas';
 
 const pinsStorageKey = 'flowdock.demo.pins';
 export const maxDemoPins = 20;
@@ -12,8 +13,29 @@ const storedPinSchema = schema.object({
   componentInput: schema.unknown(),
 });
 
-function isRegisteredComponent(id: string): id is keyof typeof componentMap {
-  return Object.hasOwn(componentMap, id);
+function isRegisteredComponent(
+  id: string
+): id is keyof typeof componentSchemas {
+  return Object.hasOwn(componentSchemas, id);
+}
+
+export function canOpenDemoComponentStandalone(
+  componentId: keyof typeof componentSchemas
+) {
+  const contract = componentSchemas[componentId];
+  return !(
+    'disableStandaloneOpen' in contract && contract.disableStandaloneOpen
+  );
+}
+
+export function parseDemoPinInput(
+  componentId: keyof typeof componentSchemas,
+  componentInput: unknown
+) {
+  const parsed = getComponentInputSchema(
+    componentSchemas[componentId]
+  ).safeParse(componentInput);
+  return parsed.success ? parsed.data : undefined;
 }
 
 export function readDemoPins(): DemoPinnedComponent[] {
@@ -25,13 +47,15 @@ export function readDemoPins(): DemoPinnedComponent[] {
       const pin = storedPinSchema.safeParse(entry);
       if (!pin.success) return [];
       const { componentId, componentInput } = pin.data;
-      if (!isRegisteredComponent(componentId)) return [];
-      const component = componentMap[componentId];
-      if (component.disableStandaloneOpen) return [];
-      const parsedInput = component.inputSchema.safeParse(componentInput);
-      return parsedInput.success
-        ? [createDemoPin(componentId, parsedInput.data)]
-        : [];
+      if (
+        !isRegisteredComponent(componentId) ||
+        !canOpenDemoComponentStandalone(componentId)
+      )
+        return [];
+      const parsedInput = parseDemoPinInput(componentId, componentInput);
+      return parsedInput === undefined
+        ? []
+        : [createDemoPin(componentId, parsedInput)];
     });
   } catch {
     return [];
@@ -56,8 +80,10 @@ export function saveDemoPins(pins: DemoPinnedComponent[]): void {
 
 export type DemoPinnedComponent = {
   id: string;
-  componentId: keyof typeof componentMap;
-  componentInput: ComponentRenderUIPart<typeof componentMap>['componentInput'];
+  componentId: keyof typeof componentSchemas;
+  componentInput: ComponentRenderUIPart<
+    typeof componentSchemas
+  >['componentInput'];
 };
 
 export type PinDemoComponent = (

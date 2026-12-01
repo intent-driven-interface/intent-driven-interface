@@ -2,15 +2,13 @@ import { type UIToolMetadata } from '@intent-driven-interface/backend/api-contra
 import { type ToolUIPart } from 'ai';
 import { z } from 'zod';
 
-import {
-  isComponentId,
-  type ComponentMap,
-} from '../component-map/define-component-map.js';
+import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import { isComponentId } from '../component-map/is-component-id.js';
 import {
   type ComponentRenderProps,
   type ComponentStateUpdate,
   type OpenComponentOptions,
-} from '../component-map/define-idi-component.js';
+} from '../component-map/define-component.js';
 import { type NotifyMessageUpdate } from '../transport/use-message-updates.js';
 import { isLatestComponent } from './component-displacement.js';
 import { updateInputDraft, updateOutputDraft } from './component-draft.js';
@@ -33,22 +31,22 @@ export type ComponentActionRuntime = {
 };
 
 type ComponentActions = Omit<
-  ComponentRenderProps<ComponentMap[string]>,
+  ComponentRenderProps<ComponentSchemas[string]>,
   'componentInput' | 'componentOutput'
 >;
 
 /** Binds one invocation's actions; draft updaters read the latest SDK snapshot. */
 export const bindComponentActions = (
   {
-    componentMap,
+    componentSchemas,
     componentId,
     component,
     part,
     initialInput,
   }: {
-    componentMap: ComponentMap;
+    componentSchemas: ComponentSchemas;
     componentId: string;
-    component: Pick<ComponentMap[string], 'inputSchema' | 'outputSchema'>;
+    component: Pick<ComponentSchemas[string], 'inputSchema' | 'outputSchema'>;
     part: ToolUIPart;
     initialInput: unknown;
   },
@@ -141,7 +139,7 @@ export const bindComponentActions = (
       const resumeCaller = currentMetadata.resumeCaller;
       if (
         resumeCaller &&
-        isComponentId(componentMap, resumeCaller.componentId)
+        isComponentId(componentSchemas, resumeCaller.componentId)
       ) {
         appendComponentMessage(resumeCaller.componentId, {
           initial: resumeCaller.input,

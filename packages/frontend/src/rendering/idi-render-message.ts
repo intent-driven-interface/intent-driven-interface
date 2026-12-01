@@ -3,18 +3,21 @@ import {
   type ReasoningUIPart,
   type StepStartUIPart,
   type TextUIPart,
-  type UIToolInvocation,
+  type ToolUIPart,
 } from 'ai';
 
-import { type ComponentMap } from '../component-map/define-component-map.js';
+import type {
+  ComponentSchema,
+  ComponentSchemas,
+} from '@intent-driven-interface/backend/component-schemas';
 import {
+  type ComponentsFor,
   type ComponentRenderProps,
   type ComponentInputOf,
-  type ComponentToolState,
-} from '../component-map/define-idi-component.js';
+} from '../component-map/define-component.js';
 
 /** Message with renderable parts for the host's chat UI. */
-export type IDIRenderMessage<COMPONENT_MAP extends ComponentMap> = Pick<
+export type IDIRenderMessage<Schemas extends ComponentSchemas> = Pick<
   IDIChatMessage,
   'id' | 'role' | 'metadata'
 > & {
@@ -22,30 +25,29 @@ export type IDIRenderMessage<COMPONENT_MAP extends ComponentMap> = Pick<
     | StepStartUIPart
     | ReasoningUIPart
     | TextUIPart
-    | ComponentRenderUIPart<COMPONENT_MAP>
+    | ComponentRenderUIPart<Schemas>
   >;
 };
 
 export type ComponentRenderUIPart<
-  COMPONENT_MAP extends ComponentMap,
-  K extends Extract<keyof COMPONENT_MAP, string> = Extract<
-    keyof COMPONENT_MAP,
-    string
-  >,
+  Schemas extends ComponentSchemas,
+  K extends Extract<keyof Schemas, string> = Extract<keyof Schemas, string>,
 > = {
   type: 'render-component';
   componentId: K;
-  toolState: ComponentToolState;
+  toolState: ToolUIPart['state'];
   /** Render the live view when true and the summary otherwise, independent of SDK tool state. */
   isLive: boolean;
-  componentProps: ComponentRenderProps<COMPONENT_MAP[K]>;
+  componentProps: ComponentRenderProps<Schemas[K]>;
   /** Current input: the full replacement if edited, otherwise the initial input. */
-  componentInput: ComponentInputOf<COMPONENT_MAP[K]>;
+  componentInput: ComponentInputOf<Schemas[K]>;
   /** Original input for this invocation, unchanged by edits. */
-  componentInputInitial: ComponentInputOf<COMPONENT_MAP[K]>;
+  componentInputInitial: ComponentInputOf<Schemas[K]>;
   /** Draft while open; finalized output once closed. */
   componentOutput?: unknown;
-  _toolCall: Omit<UIToolInvocation<COMPONENT_MAP[K]>, 'input'>;
-} & COMPONENT_MAP[K];
+  _toolCall: Omit<ToolUIPart, 'input'>;
+} & ComponentSchema &
+  Schemas[K] &
+  ComponentsFor<Schemas>[K];
 
 export { type TextUIPart };

@@ -19,7 +19,8 @@ import {
   defineInitialMessages,
   useIDI,
 } from '@intent-driven-interface/frontend';
-import { componentMap } from './components/idi/component-map';
+import { componentSchemas } from './components/idi/component-schemas';
+import { components } from './components/idi/components';
 import {
   createDemoPin,
   maxDemoPins,
@@ -82,7 +83,8 @@ export function App() {
 
   const { messages, error, sendMessage, status, openComponent } = useIDI({
     backend,
-    components: componentMap,
+    componentSchemas,
+    components,
     initialMessages: welcomeMessages,
   });
 

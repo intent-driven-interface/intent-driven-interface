@@ -2,18 +2,19 @@ export { type IDIChatMessage } from '@intent-driven-interface/backend/api-contra
 export { z as schema } from 'zod';
 
 export { defineInitialMessages } from './chat/define-initial-messages.js';
-export { defineComponentMap } from './component-map/define-component-map.js';
+
 export {
-  defineIDIComponent,
+  defineComponent,
   type CloseComponentOptions,
-  type ComponentAsTool,
+  type ComponentFor,
+  type ComponentsFor,
   type ComponentInputOf,
   type ComponentRuntimeProps,
   type ComponentStateUpdate,
   type ComponentSummaryProps,
   type OpenComponent,
   type OpenComponentOptions,
-} from './component-map/define-idi-component.js';
+} from './component-map/define-component.js';
 export {
   type ComponentRenderUIPart,
   type IDIRenderMessage,

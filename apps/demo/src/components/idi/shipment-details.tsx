@@ -1,19 +1,14 @@
-import { defineIDIComponent, schema } from '@intent-driven-interface/frontend';
+import { defineComponent } from '@intent-driven-interface/frontend';
 import { useId, useState } from 'react';
 import { useDemoShipments } from '../../domain/demo-shipments-context';
 import { Button } from '../../ui/button';
+import type { shipmentDetailsSchema } from './shipment-details.schema';
 
 function focusHeading(heading: HTMLHeadingElement | null) {
   heading?.focus();
 }
 
-export const shipmentDetails = defineIDIComponent({
-  title: 'View shipment details',
-  description:
-    'Show a shipment’s carrier, estimated delivery time, and delay reason without changing the shipment.',
-  disableAgentOpen: true,
-  disableStandaloneOpen: true,
-  inputSchema: schema.object({ shipmentId: schema.string().min(1) }),
+export const shipmentDetails = defineComponent<typeof shipmentDetailsSchema>({
   component: function ShipmentDetails({
     componentInput: { shipmentId },
     closeComponent,

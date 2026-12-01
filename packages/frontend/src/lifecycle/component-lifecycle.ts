@@ -1,7 +1,7 @@
 import { type IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
 import { type ToolUIPart } from 'ai';
 
-import { type ComponentMap } from '../component-map/define-component-map.js';
+import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
 import { type NotifyMessageUpdate } from '../transport/use-message-updates.js';
 import { finalizeDisplacedComponents } from './component-displacement.js';
 import {
@@ -112,13 +112,13 @@ export const commitComponentClosure = (
 const closeComponents = (
   setMessages: SetMessages,
   notifyMessageUpdate: NotifyMessageUpdate,
-  componentMap: ComponentMap,
+  componentSchemas: ComponentSchemas,
   keepLatest: boolean
 ): Promise<void> => {
   let changedMessages: IDIChatMessage[] = [];
   setMessages((messages) => {
     const { nextMessages, changedMessages: displacedMessages } =
-      finalizeDisplacedComponents(messages, componentMap, keepLatest);
+      finalizeDisplacedComponents(messages, componentSchemas, keepLatest);
     changedMessages = displacedMessages;
     return nextMessages;
   });
@@ -131,14 +131,14 @@ const closeComponents = (
 export const closeOpenComponents = (
   setMessages: SetMessages,
   notifyMessageUpdate: NotifyMessageUpdate,
-  componentMap: ComponentMap
+  componentSchemas: ComponentSchemas
 ): Promise<void> =>
-  closeComponents(setMessages, notifyMessageUpdate, componentMap, false);
+  closeComponents(setMessages, notifyMessageUpdate, componentSchemas, false);
 
 /** On restore/stream completion, only the last chat part may remain live. */
 export const closeInactiveComponents = (
   setMessages: SetMessages,
   notifyMessageUpdate: NotifyMessageUpdate,
-  componentMap: ComponentMap
+  componentSchemas: ComponentSchemas
 ): Promise<void> =>
-  closeComponents(setMessages, notifyMessageUpdate, componentMap, true);
+  closeComponents(setMessages, notifyMessageUpdate, componentSchemas, true);

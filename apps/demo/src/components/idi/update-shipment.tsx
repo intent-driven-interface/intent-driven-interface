@@ -1,36 +1,22 @@
-import { defineIDIComponent, schema } from '@intent-driven-interface/frontend';
+import { defineComponent } from '@intent-driven-interface/frontend';
 import { useState } from 'react';
 import {
   useDemoShipments,
   type ShipmentEdit,
 } from '../../domain/demo-shipments-context';
-import { shipmentIdInputSchema } from './shipment-input';
+
 import { ShipmentPicker } from './shipment-picker';
 import { UpdateShipmentForm } from './update-shipment-form';
+import type {
+  updateShipmentSchema,
+  UpdateShipmentOutcome,
+} from './update-shipment.schema';
 import { useShipmentSelection } from './use-shipment-selection';
 
-const outputSchema = schema.discriminatedUnion('status', [
-  schema.object({
-    status: schema.literal('confirmed'),
-    shipmentId: schema.string(),
-  }),
-  schema.object({
-    status: schema.literal('cancelled'),
-    shipmentId: schema.string().nullable(),
-  }),
-]);
-
-type UpdateOutcome = schema.infer<typeof outputSchema>;
-type UpdateAction = UpdateOutcome &
+type UpdateAction = UpdateShipmentOutcome &
   ({ status: 'confirmed'; edit: ShipmentEdit } | { status: 'cancelled' });
 
-export const updateShipment = defineIDIComponent({
-  title: 'Update delivery details',
-  description:
-    'Edit a shipment’s status, carrier, estimated delivery, delay reason, or current coordinates. The user chooses a shipment if needed, then reviews the changes before applying them.',
-  disableAgentOpen: true,
-  inputSchema: schema.object({ shipmentId: shipmentIdInputSchema }),
-  outputSchema,
+export const updateShipment = defineComponent<typeof updateShipmentSchema>({
   componentSummary: function UpdateShipmentSummary({ componentInput }) {
     const { shipmentId } = componentInput;
     return (
@@ -52,9 +38,9 @@ export const updateShipment = defineIDIComponent({
     closeComponent,
   }) {
     const { updateShipment: applyShipmentEdit } = useDemoShipments();
-    const [pending, setPending] = useState<UpdateOutcome['status'] | null>(
-      null
-    );
+    const [pending, setPending] = useState<
+      UpdateShipmentOutcome['status'] | null
+    >(null);
     const [error, setError] = useState<string | null>(null);
     const { shipment, chooseShipment, headingRef } = useShipmentSelection(
       shipmentId,
@@ -66,7 +52,7 @@ export const updateShipment = defineIDIComponent({
       setPending(action.status);
       setError(null);
       try {
-        const output: UpdateOutcome =
+        const output: UpdateShipmentOutcome =
           action.status === 'confirmed'
             ? { status: 'confirmed', shipmentId: action.shipmentId }
             : action;

@@ -1,20 +1,16 @@
-import { defineIDIComponent, schema } from '@intent-driven-interface/frontend';
+import { defineComponent } from '@intent-driven-interface/frontend';
 import { useState } from 'react';
 import { X, LogOut } from 'lucide-react';
 import { Button } from '../../ui/button';
 
-const actionTitle = 'Sign out';
-const confirmed = 'confirmed';
-const signOutStatusSchema = schema.enum([confirmed, 'cancelled']);
-type SignOutStatus = schema.infer<typeof signOutStatusSchema>;
+import {
+  confirmedSignOutStatus as confirmed,
+  signOutTitle,
+  type signOutSchema,
+  type SignOutStatus,
+} from './sign-out.schema';
 
-export const signOut = defineIDIComponent({
-  title: actionTitle,
-  description:
-    'Ask the user to confirm or cancel a sign-out request and record their choice.',
-  disableStandaloneOpen: true,
-  inputSchema: schema.object({}),
-  outputSchema: schema.object({ status: signOutStatusSchema }),
+export const signOut = defineComponent<typeof signOutSchema>({
   component: function SignOut({ closeComponent }) {
     const [pending, setPending] = useState<SignOutStatus | null>(null);
     const [failed, setFailed] = useState(false);
@@ -68,7 +64,7 @@ export const signOut = defineIDIComponent({
     );
   },
   componentSummary: function SignOutSummary() {
-    return <span>{actionTitle}</span>;
+    return <span>{signOutTitle}</span>;
   },
   outputSummary: function SignOutResult({ status }) {
     return (

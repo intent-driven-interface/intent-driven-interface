@@ -1,16 +1,16 @@
 # Follow-up components
 
-Once you’ve [registered your components](../README.md#3-create-the-component-map), you can open one from another and control which other paths can open it.
+Once you’ve [registered your components](../README.md#3-register-react-components), you can open one from another and control which other paths can open it.
 
 ## Open a component from another component
 
 Use `useOpenComponent` to open another registered component without asking the model. For example, add a **View receipts** button to the expenses view that opens receipts for the selected month. Register `expenseReceipts` alongside `expenses` with the same `{ month }` input schema.
 
-In the `expenses` definition, import the component map and React’s `ReactElement` as types (`import type`). An explicit return type lets TypeScript infer the map even though it includes `expenses`.
+*Use the form `useOpenComponent<typeof componentSchemas>()` so TypeScript checks the target ID and its input.*
 
 ```tsx
-component: function Expenses({ componentInput, useOpenComponent }): ReactElement {
-  const openComponent = useOpenComponent<typeof components>();
+component: function Expenses({ componentInput, useOpenComponent }) {
+  const openComponent = useOpenComponent<typeof componentSchemas>();
 
   return (
     <>
@@ -36,7 +36,7 @@ With `reopenThisComponentOnClose: true`, explicitly closing the receipts view re
 
 ## Control how components open
 
-Set these flags in a component’s [`defineIDIComponent`](../README.md#2-create-an-idi-component) definition:
+Set these flags in the [component schema](../README.md#1-create-component-schemas):
 
 - `disableStandaloneOpen: true` blocks standalone opening via `useIDI().openComponent()`, including from chat history or pins. Keep the component’s summary visible in history, but omit reopen and pin actions.
 - `disableAgentOpen: true` keeps the component out of the model’s tool list.

@@ -215,6 +215,35 @@ function Principles() {
   );
 }
 
+const bookingExamples = [
+  {
+    filename: 'bookings.schema.ts',
+    code: `import { defineComponentSchema, schema }
+  from '@intent-driven-interface/backend/component-schemas';
+
+export const bookingsSchema = defineComponentSchema({
+  title: 'View bookings',
+  description: 'Show bookings from a requested date onward.',
+  inputSchema: schema.object({ startDate: schema.iso.date() }),
+});`,
+  },
+  {
+    filename: 'bookings.tsx',
+    code: `import { defineComponent } from '@intent-driven-interface/frontend';
+import type { bookingsSchema } from './bookings.schema';
+import { BookingsCalendar } from './BookingsCalendar';
+
+export const bookings = defineComponent<typeof bookingsSchema>({
+  component: ({ componentInput }) => (
+    <BookingsCalendar startDate={componentInput.startDate} />
+  ),
+  componentSummary: ({ componentInput }) => (
+    <span>Bookings from {componentInput.startDate}</span>
+  ),
+});`,
+  },
+];
+
 function Developers() {
   return (
     <section
@@ -245,30 +274,15 @@ function Developers() {
             <SourceLink className="inline-flex items-center gap-2 font-medium underline underline-offset-4 max-md:min-h-13 max-md:justify-center max-md:border max-md:border-ink max-md:text-sm max-md:no-underline" />
           </div>
         </div>
-        <figure className="min-w-0 border border-ink bg-paper shadow-print max-md:-mr-5 max-md:border-r-0 max-md:shadow-code-edge max-md:sm:-mr-10">
-          <figcaption className="border-b border-rule px-5 py-3 font-mono text-sm">
-            bookings.tsx
-          </figcaption>
-          <pre tabIndex={0} aria-label="Bookings component example" className="overflow-x-auto p-4 font-mono text-xs leading-6 sm:p-5 sm:text-sm">
-            <code>{`import { defineIDIComponent, schema }
-  from '@intent-driven-interface/frontend';
-import { BookingsCalendar } from './BookingsCalendar';
-
-export const bookings = defineIDIComponent({
-  title: 'View bookings',
-  description: 'Show bookings from a requested date onward.',
-  inputSchema: schema.object({
-    startDate: schema.iso.date(),
-  }),
-  component: ({ componentInput }) => (
-    <BookingsCalendar startDate={componentInput.startDate} />
-  ),
-  componentSummary: ({ componentInput }) => (
-    <span>Bookings from {componentInput.startDate}</span>
-  ),
-});`}</code>
-          </pre>
-        </figure>
+        <div className="grid min-w-0 gap-4">
+          {bookingExamples.map(({ filename, code }) => (
+            <figure key={filename} className="min-w-0 border border-ink bg-paper shadow-print max-md:-mr-5 max-md:border-r-0 max-md:shadow-code-edge max-md:sm:-mr-10">
+              <pre tabIndex={0} aria-label={filename} className="overflow-x-auto p-4 font-mono text-xs leading-6 sm:p-5 sm:text-sm">
+                <code>{code}</code>
+              </pre>
+            </figure>
+          ))}
+        </div>
       </div>
     </section>
   );

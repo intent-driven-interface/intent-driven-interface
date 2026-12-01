@@ -1,11 +1,13 @@
 import { type IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
-import { type ToolUIPart, type UIToolInvocation } from 'ai';
+import { type ToolUIPart } from 'ai';
+
 
 import {
-  isComponentId,
-  type ComponentMap,
-} from '../component-map/define-component-map.js';
-import { type ComponentToolState } from '../component-map/define-idi-component.js';
+  getComponentInputSchema,
+  type ComponentSchemas,
+} from '@intent-driven-interface/backend/component-schemas';
+import { isComponentId } from '../component-map/is-component-id.js';
+import { type ComponentsFor } from '../component-map/define-component.js';
 import {
   bindComponentActions,
   type ComponentActionRuntime,
@@ -21,30 +23,28 @@ import {
 } from './idi-render-message.js';
 
 const convertToolPartToRenderPart = <
-  COMPONENT_MAP extends ComponentMap,
-  K extends Extract<keyof COMPONENT_MAP, string>,
+  Schemas extends ComponentSchemas,
+  K extends Extract<keyof Schemas, string>,
 >(
-  componentMap: COMPONENT_MAP,
+  componentSchemas: Schemas,
+  components: ComponentsFor<Schemas>,
   componentId: K,
   part: ToolUIPart,
   runtime: ComponentActionRuntime,
   hideOpenComponents: boolean
-): ComponentRenderUIPart<COMPONENT_MAP, K> | null => {
-  const component = componentMap[componentId];
-  if (!component) {
+): ComponentRenderUIPart<Schemas, K> | null => {
+  const componentSchema = componentSchemas[componentId];
+  if (!componentSchema) {
     throw new Error(`component '${componentId}' not found in component map`);
   }
 
   // Partial tool args stream as DeepPartial JSON — do not mount UI until complete.
   if (part.state === 'input-streaming') return null;
 
-  // Preserve the public tool-call shape for this registered component.
-  const toolCall = part as UIToolInvocation<COMPONENT_MAP[K]> & {
-    state: ComponentToolState;
-  };
-  const { input, ...toolCallWithoutInput } = toolCall;
+  const { input, ...toolCallWithoutInput } = part;
   // Stored invocations can predate the current component schema.
-  const parsedInput = component.inputSchema.safeParse(input ?? {});
+  const inputSchema = getComponentInputSchema<Schemas[K]>(componentSchema);
+  const parsedInput = inputSchema.safeParse(input ?? {});
   if (!parsedInput.success) {
     console.error(
       'component input schema validation failed',
@@ -60,57 +60,79 @@ const convertToolPartToRenderPart = <
   const isLive = !metadata.closedAt;
   // Keep live actions hidden until the assistant stream finishes.
   if (hideOpenComponents && isLive) return null;
-  const componentInput =
+  const effectiveInput =
     metadata.componentInputState === undefined
-      ? initialInput
-      : component.inputSchema.parse(metadata.componentInputState);
-  const draftOutput = isLive ? metadata.componentOutputState : undefined;
+      ? parsedInput
+      : inputSchema.safeParse(metadata.componentInputState);
+  if (!effectiveInput.success) {
+    console.error(
+      'component input override validation failed',
+      componentId,
+      effectiveInput.error
+    );
+    return null;
+  }
+  const componentInput = effectiveInput.data;
+  const parsedDraft =
+    isLive && metadata.componentOutputState !== undefined
+      ? componentSchema.outputSchema?.safeParse(metadata.componentOutputState)
+      : undefined;
+  const draftOutput = parsedDraft?.success ? parsedDraft.data : undefined;
 
   return {
     type: 'render-component',
     componentId,
-    toolState: toolCall.state,
+    toolState: part.state,
     isLive,
     componentInput,
     componentInputInitial: initialInput,
-    componentOutput: isLive ? draftOutput : toolCall.output,
+    componentOutput: isLive ? draftOutput : part.output,
     componentProps: {
       componentInput,
       componentOutput: draftOutput,
       ...bindComponentActions(
-        { componentMap, componentId, component, part, initialInput },
+        {
+          componentSchemas,
+          componentId,
+          component: componentSchema,
+          part,
+          initialInput,
+        },
         runtime
       ),
     },
-    ...component,
+    ...componentSchema,
+    ...components[componentId],
     _toolCall: toolCallWithoutInput,
   };
 };
 
 /** Binds component actions without executing them during conversion. */
 export const convertIDIChatMessagesToRenderMessages = <
-  COMPONENT_MAP extends ComponentMap,
+  Schemas extends ComponentSchemas,
 >(
   messages: IDIChatMessage[],
-  componentMap: COMPONENT_MAP,
+  componentSchemas: Schemas,
+  components: ComponentsFor<Schemas>,
   runtime: ComponentActionRuntime,
   hideOpenComponents: boolean
-): IDIRenderMessage<COMPONENT_MAP>[] =>
+): IDIRenderMessage<Schemas>[] =>
   messages.map(({ id, role, metadata, parts: originalParts }) => {
     const parts = originalParts.flatMap(
-      (part): IDIRenderMessage<COMPONENT_MAP>['parts'] => {
+      (part): IDIRenderMessage<Schemas>['parts'] => {
         if (isComponentToolPart(part)) {
           const componentId = getComponentIdFromToolType(part.type);
-          if (!isComponentId(componentMap, componentId)) {
+          if (!isComponentId(componentSchemas, componentId)) {
             console.error(
               `tool '${componentId}' not found in component map`,
-              `component map keys: ${Object.keys(componentMap).join(', ')}`
+              `component map keys: ${Object.keys(componentSchemas).join(', ')}`
             );
             return [];
           }
 
           const renderPart = convertToolPartToRenderPart(
-            componentMap,
+            componentSchemas,
+            components,
             componentId,
             part,
             runtime,

@@ -3,13 +3,13 @@ import type {
   OpenComponent,
   IDIRenderMessage,
 } from '@intent-driven-interface/frontend';
-import type { componentMap } from '../../components/idi/component-map';
+import type { componentSchemas } from '../../components/idi/component-schemas';
 import type { PinDemoComponent } from '../../components/idi/pinned-component';
 import { TextMessageBubble } from './text-message-bubble';
 import { RenderComponent } from './render-component';
 import { TypingIndicator } from './typing-indicator';
 
-type DemoComponentId = keyof typeof componentMap;
+type DemoComponentId = keyof typeof componentSchemas;
 
 export type ChatMessagesHandle = {
   followLatest: () => void;
@@ -31,10 +31,10 @@ export function ChatMessages({
   pinnedIds,
 }: {
   ref: Ref<ChatMessagesHandle>;
-  messages: IDIRenderMessage<typeof componentMap>[];
+  messages: IDIRenderMessage<typeof componentSchemas>[];
   agentAnswerInProgress: boolean;
   generationFailed: boolean;
-  openComponent: OpenComponent<typeof componentMap>;
+  openComponent: OpenComponent<typeof componentSchemas>;
   pinComponent: PinDemoComponent;
   pinnedIds: ReadonlySet<string>;
 }) {

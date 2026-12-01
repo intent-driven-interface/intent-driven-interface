@@ -4,7 +4,7 @@ import type {
   OpenComponent,
   ComponentRenderUIPart,
 } from '@intent-driven-interface/frontend';
-import type { componentMap } from '../../components/idi/component-map';
+import type { componentSchemas } from '../../components/idi/component-schemas';
 import {
   getDemoPinId,
   type PinDemoComponent,
@@ -12,7 +12,7 @@ import {
 import { ChatMessageTimestamp } from './chat-message-timestamp';
 import { Button } from '../button';
 
-type DemoComponentPart = ComponentRenderUIPart<typeof componentMap>;
+type DemoComponentPart = ComponentRenderUIPart<typeof componentSchemas>;
 
 /** Closed tools render summaries; eligible components reopen with their latest input. */
 export function RenderComponent({
@@ -27,7 +27,7 @@ export function RenderComponent({
   timestamp: string;
   renderComponentPart: DemoComponentPart;
   liveCardRef?: Ref<HTMLDivElement>;
-  openComponent: OpenComponent<typeof componentMap>;
+  openComponent: OpenComponent<typeof componentSchemas>;
   pinComponent: PinDemoComponent;
   pinnedIds: ReadonlySet<string>;
   disabled: boolean;

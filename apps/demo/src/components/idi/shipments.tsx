@@ -1,21 +1,17 @@
-import { defineIDIComponent, schema } from '@intent-driven-interface/frontend';
+import { defineComponent } from '@intent-driven-interface/frontend';
 import { useCallback, useId, useState, type ReactElement } from 'react';
 import type { ShipmentState } from '../../domain/shipment';
 import { Button } from '../../ui/button';
 import { mapboxAccessToken } from '../../utils/mapbox';
 import { Shipments } from '../shipments';
-import type { componentMap } from './component-map';
-
-const shipmentSchema = schema.object({
-  displayType: schema
-    .enum(['list', 'map'])
-    .describe('Use map unless the user asks for a list or table.'),
-  filter: schema
-    .enum(['inTransit', 'delayed', 'delivered'])
-    .describe(
-      'Shipment status to display. Use inTransit when no status is requested.'
-    ),
-});
+import type { componentSchemas } from './component-schemas';
+import {
+  maxDispatchNoteLength,
+  parseShipmentFilter,
+  shipmentDisplayTypes,
+  shipmentFilters,
+  type showShipmentsSchema,
+} from './shipments.schema';
 
 const statusLabels: Record<ShipmentState, string> = {
   inTransit: 'In transit',
@@ -24,7 +20,7 @@ const statusLabels: Record<ShipmentState, string> = {
 };
 
 const displayLabels = { list: 'List', map: 'Map' };
-const maxDispatchNoteLength = 1_000;
+
 const fieldClassName =
   'max-w-full rounded-md border border-muted-foreground bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -32,14 +28,7 @@ function focusShipmentsHeading(heading: HTMLHeadingElement | null) {
   if (heading && document.activeElement === document.body) heading.focus();
 }
 
-export const showShipments = defineIDIComponent({
-  title: 'View shipments',
-  description:
-    'Show shipments on a map or in a list, filtered by status. The user can change the status filter or view, open shipment details, or review and confirm a delivery update. An optional dispatch note is saved in the chat when this card closes and does not change shipments.',
-  inputSchema: shipmentSchema,
-  outputSchema: schema.object({
-    note: schema.string().min(1).max(maxDispatchNoteLength),
-  }),
+export const showShipments = defineComponent<typeof showShipmentsSchema>({
   component: function ShowShipments({
     componentInput,
     setComponentInput,
@@ -49,7 +38,7 @@ export const showShipments = defineIDIComponent({
     closeComponent,
   }): ReactElement {
     const id = useId();
-    const openComponent = useOpenComponent<typeof componentMap>();
+    const openComponent = useOpenComponent<typeof componentSchemas>();
     const [mapLoadFailed, setMapLoadFailed] = useState(false);
     const [closing, setClosing] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -91,25 +80,20 @@ export const showShipments = defineIDIComponent({
             disabled={closing}
             className={fieldClassName}
             onChange={(event) => {
-              const filter = shipmentSchema.shape.filter.safeParse(
-                event.currentTarget.value
-              );
-              if (filter.success) {
-                setComponentInput((previous) => ({
-                  ...previous,
-                  filter: filter.data,
-                }));
+              const filter = parseShipmentFilter(event.currentTarget.value);
+              if (filter !== undefined) {
+                setComponentInput((previous) => ({ ...previous, filter }));
               }
             }}
           >
-            {shipmentSchema.shape.filter.options.map((filter) => (
+            {shipmentFilters.map((filter) => (
               <option key={filter} value={filter}>
                 {statusLabels[filter]}
               </option>
             ))}
           </select>
           <div role="group" aria-label="Shipment view" className="flex gap-2">
-            {shipmentSchema.shape.displayType.options.map((view) => (
+            {shipmentDisplayTypes.map((view) => (
               <Button
                 key={view}
                 type="button"

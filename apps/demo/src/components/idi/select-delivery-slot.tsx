@@ -1,6 +1,6 @@
 'use client';
 
-import { defineIDIComponent, schema } from '@intent-driven-interface/frontend';
+import { defineComponent } from '@intent-driven-interface/frontend';
 import { useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useDemoAIAvailable } from '../../domain/demo-ai-context';
@@ -10,20 +10,23 @@ import {
   getBerlinToday,
   getCalendarDate,
 } from './berlin-calendar';
-import { shipmentIdInputSchema } from './shipment-input';
+import {
+  deliverySlotTitle as actionTitle,
+  deliveryWindowIds,
+  parseDeliverySlotDate,
+  type DeliverySlotOutcome,
+  type selectDeliverySlotSchema,
+} from './select-delivery-slot.schema';
 import { ShipmentPicker } from './shipment-picker';
 import { useShipmentSelection } from './use-shipment-selection';
 
-const actionTitle = 'Choose a delivery slot';
 const weekdayFormatter = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
   timeZone: 'UTC',
 });
 
-// Date-only values and explicit delivery timezone avoid browser-dependent slot times.
-const windowSchema = schema.enum(['morning', 'afternoon', 'evening']);
 const deliveryWindows: Record<
-  schema.infer<typeof windowSchema>,
+  (typeof deliveryWindowIds)[number],
   {
     label: string;
     start: string;
@@ -40,46 +43,14 @@ function availableWindows(date: string, today: string) {
   const day = getCalendarDate(date);
   if (date <= today || day.getUTCDay() === 0 || day.getUTCDay() === 6)
     return [];
-  return windowSchema.options.filter(
-    (_, index) => index !== day.getUTCDate() % windowSchema.options.length
+  return deliveryWindowIds.filter(
+    (_, index) => index !== day.getUTCDate() % deliveryWindowIds.length
   );
 }
 
-const outputSchema = schema.discriminatedUnion('status', [
-  schema.object({
-    status: schema.literal('confirmed'),
-    shipmentId: schema.string(),
-    date: schema.iso.date(),
-    window: windowSchema,
-    start: schema.string(),
-    end: schema.string(),
-    timezone: schema.literal(berlinTimeZone),
-  }),
-  schema.object({
-    status: schema.literal('cancelled'),
-    shipmentId: schema.string().nullable(),
-  }),
-]);
-
-/** Let the user choose a sample delivery window without rescheduling a shipment. */
-export const selectDeliverySlot = defineIDIComponent({
-  title: actionTitle,
-  description:
-    'Open a calendar of delivery windows. The user can choose a shipment if needed, change the date, and confirm an available window or cancel. Availability is weekdays from tomorrow, in Europe/Berlin, with one fully booked window per day. Confirmation records the choice without booking or rescheduling a delivery.',
-  inputSchema: schema.object({
-    shipmentId: shipmentIdInputSchema,
-    date: schema.iso
-      .date()
-      .describe(
-        'Requested delivery date in YYYY-MM-DD. If unspecified, use the first weekday after today in Europe/Berlin. Past dates, today, and weekends have no availability.'
-      ),
-    selectedWindow: windowSchema
-      .nullable()
-      .describe(
-        'Requested morning (09:00–12:00), afternoon (13:00–17:00), or evening (17:00–20:00) window in Europe/Berlin, or null for no preference. An unavailable preference is not silently replaced.'
-      ),
-  }),
-  outputSchema,
+export const selectDeliverySlot = defineComponent<
+  typeof selectDeliverySlotSchema
+>({
   component: function SelectDeliverySlot({
     componentInput,
     setComponentInput,
@@ -87,7 +58,9 @@ export const selectDeliverySlot = defineIDIComponent({
   }) {
     const id = useId();
     const aiAvailable = useDemoAIAvailable();
-    const [busy, setBusy] = useState<'confirmed' | 'cancelled' | null>(null);
+    const [busy, setBusy] = useState<DeliverySlotOutcome['status'] | null>(
+      null
+    );
     const [error, setError] = useState<string | null>(null);
     const { shipment, chooseShipment, headingRef } = useShipmentSelection(
       componentInput.shipmentId,
@@ -137,7 +110,7 @@ export const selectDeliverySlot = defineIDIComponent({
       }));
     }
 
-    async function finish(output: schema.infer<typeof outputSchema>) {
+    async function finish(output: DeliverySlotOutcome) {
       if (busy !== null) return;
       setBusy(output.status);
       setError(null);
@@ -183,10 +156,8 @@ export const selectDeliverySlot = defineIDIComponent({
               value={componentInput.date}
               aria-describedby={`${id}-date-help`}
               onChange={(event) => {
-                const parsed = schema.iso
-                  .date()
-                  .safeParse(event.currentTarget.value);
-                if (parsed.success) selectDate(parsed.data);
+                const date = parseDeliverySlotDate(event.currentTarget.value);
+                if (date !== undefined) selectDate(date);
               }}
               className="min-h-10 w-full min-w-0 rounded-md border border-muted-foreground bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:w-auto"
             />
@@ -235,7 +206,7 @@ export const selectDeliverySlot = defineIDIComponent({
             <legend className="mb-2 text-sm font-medium">
               Time window · {componentInput.date}
             </legend>
-            {windowSchema.options.map((window) => {
+            {deliveryWindowIds.map((window) => {
               const slot = deliveryWindows[window];
               const enabled = available.includes(window);
               const selected = selectedWindow === window;

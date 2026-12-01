@@ -4,9 +4,10 @@ import {
 } from '@intent-driven-interface/backend/api-contracts';
 
 import {
-  isComponentId,
-  type ComponentMap,
-} from '../component-map/define-component-map.js';
+  getComponentInputSchema,
+  type ComponentSchemas,
+} from '@intent-driven-interface/backend/component-schemas';
+import { isComponentId } from '../component-map/is-component-id.js';
 import { type NotifyMessageUpdate } from '../transport/use-message-updates.js';
 import { closeOpenComponents } from './component-lifecycle.js';
 import { type SetMessages } from './component-message-mutation.js';
@@ -27,27 +28,28 @@ export type AppendComponentMessage = (
 export const createAppendComponentMessage =
   (
     setMessages: SetMessages,
-    componentMap: ComponentMap,
+    componentSchemas: ComponentSchemas,
     notifyMessageUpdate: NotifyMessageUpdate,
     canInteract: () => boolean
   ): AppendComponentMessage =>
   (componentId, componentInput, resumeCaller) => {
     if (!canInteract()) return;
-    if (!isComponentId(componentMap, componentId)) {
+    const component = componentSchemas[componentId];
+    if (!component || !isComponentId(componentSchemas, componentId)) {
       console.error(
         `component '${componentId}' not found in component map`,
-        `component map keys: ${Object.keys(componentMap).join(', ')}`
+        `component map keys: ${Object.keys(componentSchemas).join(', ')}`
       );
       return;
     }
 
-    const inputSchema = componentMap[componentId]?.inputSchema;
-    const parsedInput = inputSchema?.safeParse(componentInput.initial);
-    if (!parsedInput?.success) {
+    const inputSchema = getComponentInputSchema(component);
+    const parsedInput = inputSchema.safeParse(componentInput.initial);
+    if (!parsedInput.success) {
       console.error(
         'component input schema validation failed',
         componentId,
-        parsedInput?.error
+        parsedInput.error
       );
       return;
     }
@@ -55,7 +57,7 @@ export const createAppendComponentMessage =
     const inputOverride =
       componentInput.override === undefined
         ? undefined
-        : inputSchema?.parse(componentInput.override);
+        : inputSchema.parse(componentInput.override);
     const newPart = createComponentToolPart(
       componentId,
       parsedInput.data,
@@ -67,7 +69,7 @@ export const createAppendComponentMessage =
     void closeOpenComponents(
       setMessages,
       notifyMessageUpdate,
-      componentMap
+      componentSchemas
     ).catch(() => undefined);
     const newMessage: IDIChatMessage = {
       id: generateInternalId(),

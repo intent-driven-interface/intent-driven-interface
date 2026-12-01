@@ -13,7 +13,7 @@ Your app provides the components and controls what data it shares with the model
 ## Set up IDI
 
 - **[Set up with a coding agent](#add-skills-to-your-coding-agent).** Register the IDI skills, then ask your agent to integrate IDI into your app.
-- **[Set up manually](#manual-setup).** Connect a server endpoint, register a React component, and render it in chat.
+- **[Set up manually](#manual-setup).** Define a component schema, connect a server endpoint, and render a React component in chat.
 
 ## Add skills to your coding agent
 
@@ -66,13 +66,54 @@ npm install @intent-driven-interface/frontend @intent-driven-interface/backend r
 
 *Your app owns authentication, storage, domain data, and the React UI. IDI manages the active conversation in the browser, streams model responses, and lets the model choose from the components your app registers.*
 
-### 1. Create a server endpoint
+### 1. Create component schemas
 
-Configure an `IDIAgent` on your server.
+**Your coding agent can build and maintain IDI components for you.** [Add the IDI skills](#add-skills-to-your-coding-agent), then tell your agent what users should be able to see or do.
+
+Say a user asks, “Show my expenses for April 2026.” The model can pick the `expenses` component and supply `{ month: '2026-04' }`. Define its contract in a server-safe module that both the server and the React client can import. Keep React views, credentials, and server-only dependencies out of this module.
+
+```ts
+// expenses.schema.ts
+import { defineComponentSchema, schema } from '@intent-driven-interface/backend/component-schemas';
+
+export const expensesSchema = defineComponentSchema({
+  title: 'Show expenses',
+  description: 'Show expenses for the requested month.',
+  inputSchema: schema.object({
+    month: schema
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .describe('Month in YYYY-MM format'),
+  }),
+});
+```
+
+`title` and `description` tell the model when to open the component. `inputSchema` tells it what to pass. Omit it when the component takes no arguments; the view receives `{}`. `schema` re-exports [Zod](https://zod.dev). Keep fields required for strict tool inputs; use `.nullable()` when a value can be unset rather than making it optional or giving it a default. Add `inputExamples` if a valid input would be hard to guess.
+
+A finance app might also show account balances and upcoming bills. Define a schema for each view, then collect them in an object keyed by component ID. Keep each ID stable: [saved messages](docs/chat-history-and-pins.md#resume-a-chat) and [pins](docs/chat-history-and-pins.md#pin-a-component) use it to find the component, so you can change the display title without renaming the key.
+
+```ts
+// component-schemas.ts
+import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import { expensesSchema } from './expenses.schema';
+import { accountBalancesSchema } from './account-balances.schema';
+import { upcomingBillsSchema } from './upcoming-bills.schema';
+
+export const componentSchemas = {
+  expenses: expensesSchema,
+  accountBalances: accountBalancesSchema,
+  upcomingBills: upcomingBillsSchema,
+} satisfies ComponentSchemas;
+```
+
+### 2. Create a server endpoint
+
+Configure an `IDIAgent` with the shared `componentSchemas` and your model. The server builds the model’s component tools from these schemas; the browser sends messages, not component definitions.
 
 ```ts
 import { IDIAgent, gateway } from '@intent-driven-interface/backend';
 import { getUserFromRequest } from './auth';
+import { componentSchemas } from './component-schemas';
 import { messagesTable } from './db';
 
 export async function POST(request: Request): Promise<Response> {
@@ -81,6 +122,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const body: unknown = await request.json().catch(() => null);
   const agent = new IDIAgent({
+    componentSchemas,
     model: gateway('openai/gpt-oss-20b'),
     providerOptions: { gateway: { order: ['groq'], sort: 'ttft' } },
     instructions: 'Be a kind, quick-witted guide. Help first, joke when it fits.',
@@ -98,7 +140,7 @@ IDI requires an [AI SDK](https://ai-sdk.dev) model. The example uses [Vercel AI 
 
 For `gpt-oss-20b` on Vercel AI Gateway, we recommend the routing options shown above: prefer Groq and sort by time to first token (`ttft`).
 
-To use another provider or a locally hosted model, pass its AI SDK model instance as `model`. Set optional generation settings such as `temperature`, `reasoning`, `maxOutputTokens`, and `providerOptions` alongside `model`.
+To use a different provider or a model you host yourself, pass its AI SDK model instance as `model`. Set optional generation settings such as `temperature`, `reasoning`, `maxOutputTokens`, and `providerOptions` alongside `model`.
 
 #### Customize the assistant with `instructions`
 
@@ -110,26 +152,22 @@ IDI calls `onMessageUpdate` before generating a reply to a new user message, aft
 
 Use the message ID to insert or update the record in your app’s storage, and preserve `message.metadata.timestamp` when restoring saved messages as `initialMessages`. For an ephemeral chat, omit the callback; IDI does not save messages itself.
 
-### 2. Create an IDI component
+### 3. Register React components
 
-**Your coding agent can build and maintain IDI components for you.** [Add the IDI skills](#add-skills-to-your-coding-agent), then tell your agent what users should be able to see or do.
-
-Say a user asks, “Show my expenses for April 2026.” The model can pick the `expenses` component and supply `{ month: '2026-04' }`, and your React component controls what the user sees. Use `defineIDIComponent` to describe that interaction:
+Use `defineComponent` with the schema type to define the live view and its history summary.
 
 ```tsx
-import { defineIDIComponent, schema } from '@intent-driven-interface/frontend';
+// expenses.tsx
+import { defineComponent } from '@intent-driven-interface/frontend';
+import { ExpenseList } from './expense-list';
+import type { expensesSchema } from './expenses.schema';
 
-export const expenses = defineIDIComponent({
-  title: 'Show expenses',
-  description: 'Show expenses for the requested month.',
-  inputSchema: schema.object({
-    month: schema
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-      .describe('Month in YYYY-MM format'),
-  }),
+export const expenses = defineComponent<typeof expensesSchema>({
   component: ({ componentInput }) => (
-    <h2>Expenses for {componentInput.month}</h2>
+    <section>
+      <h2>Expenses for {componentInput.month}</h2>
+      <ExpenseList month={componentInput.month} />
+    </section>
   ),
   componentSummary: ({ componentInput }) => (
     <span>Expenses: {componentInput.month}</span>
@@ -137,31 +175,31 @@ export const expenses = defineIDIComponent({
 });
 ```
 
-**How does the model choose?** `title` and `description` tell it when to open the component. `inputSchema` tells it what to pass: here, a month in `YYYY-MM` format. IDI sends tool definitions for components the model can open, not their React implementations.
+While the component is open, your app’s `ExpenseList` shows individual expenses for the selected month. After the component closes, `componentSummary` shows the selected month in the conversation. If the component schema defines an `outputSchema`, the React definition can also include an `outputSummary` to render the result.
 
-**What does the user see?** While the expenses component is open, `component` renders its contents. Replace the `<h2>` with your app’s expense list, filtered by `componentInput.month`. After the component closes, `componentSummary` shows the selected month in the conversation.
-
-`schema` re-exports Zod. Keep fields required for strict tool inputs; use `.nullable()` when a value can be unset rather than making it optional or giving it a default. Add `inputExamples` if a valid input would be hard to guess.
-
-### 3. Create the component map
-
-Register the components your chat can open. Each key is a component ID: `{ expenses }` registers the component from step 2 under the ID `expenses`.
+Register each React definition under the same ID as its schema. `ComponentsFor<typeof componentSchemas>` checks the matching keys and types.
 
 ```ts
-import { defineComponentMap } from '@intent-driven-interface/frontend';
+// components.ts
+import type { ComponentsFor } from '@intent-driven-interface/frontend';
+import type { componentSchemas } from './component-schemas';
 import { expenses } from './expenses';
+import { accountBalances } from './account-balances';
+import { upcomingBills } from './upcoming-bills';
 
-export const components = defineComponentMap({ expenses });
+export const components: ComponentsFor<typeof componentSchemas> = {
+  expenses,
+  accountBalances,
+  upcomingBills,
+};
 ```
-
-Keep each ID stable. [Saved messages](docs/chat-history-and-pins.md#resume-a-chat) and [pins](docs/chat-history-and-pins.md#pin-a-component) use it to find the component, so you can change the display title without renaming the key.
 
 ### 4. Connect and render the conversation
 
 Call `useIDI` inside your React chat component. It returns `messages` to render, `sendMessage` to send the user’s input, and `status` to track the response.
 
 - Set `backend.url` to your `POST` endpoint (`/api/idi` in this example).
-- Pass the [component map from step 3](#3-create-the-component-map) to `useIDI`.
+- Pass the shared `componentSchemas` and the matching React `components` to `useIDI`.
 - Render the live component when `part.isLive` is `true` and its summary otherwise.
 - Show a loading indicator while waiting for the reply (`submitted`) or receiving it (`streaming`).
 
@@ -169,12 +207,14 @@ Call `useIDI` inside your React chat component. It returns `messages` to render,
 'use client';
 
 import { useIDI, type IDIChatMessage } from '@intent-driven-interface/frontend';
+import { componentSchemas } from './component-schemas';
 import { components } from './components';
 
 export function Chat({ initialMessages }: { initialMessages?: IDIChatMessage[] }) {
   const { messages, sendMessage, status, error } = useIDI({
-    backend: { url: '/api/idi' },
+    componentSchemas,
     components,
+    backend: { url: '/api/idi' },
     initialMessages,
   });
 
@@ -229,8 +269,9 @@ To let users reopen a closed component, take `openComponent` from the same `useI
 ...
 
 const { messages, sendMessage, status, openComponent } = useIDI({
-  backend: { url: '/api/idi' },
+  componentSchemas,
   components,
+  backend: { url: '/api/idi' },
 });
 
 ...
@@ -273,13 +314,12 @@ An explicit `closeComponent()` normally starts another model turn after acknowle
 
 ## Roadmap
 
-1. **Server-side component map.** Let the server pass the shared component map to `IDIAgent` at creation time so the browser doesn’t need to send component definitions on every turn.
-2. **Context handling.** Design a context management system that selects relevant past messages and additional context from the host app, prioritizing what the model needs for each request within its context budget.
-3. **Native offline mode.** Add built-in IDI support for running inference, accessing chat history, and managing pinned views entirely on-device after initial setup.
-4. **Ready-to-use React components for IDI chat.** Ship animated transitions to compact cards, a virtualized chat history that preserves scroll position, and a sidebar for pinned views.
-5. **Component migrations.** Version component input schemas so host apps can migrate saved inputs when reopening a component from chat history. Leave the original entry unchanged, and mark the component as unavailable if its inputs can’t be migrated.
-6. **Component prefiltering.** Use vector search to rank only the components the host app makes available for the request by relevance to the prompt and conversation context. Send a bounded shortlist to the LLM alongside the prompt and context, so IDI can support catalogs with thousands of components without sending the full list on every request.
-7. **Suggested follow-up messages.** Suggest what the user is most likely to say or ask next based on the conversation.
+1. **Context handling.** Design a context management system that selects relevant past messages and additional context from the host app, prioritizing what the model needs for each request within its context budget.
+2. **Native offline mode.** Add built-in IDI support for running inference, accessing chat history, and managing pinned views entirely on-device after initial setup.
+3. **Ready-to-use React components for IDI chat.** Ship animated transitions to compact cards, a virtualized chat history that preserves scroll position, and a sidebar for pinned views.
+4. **Component migrations.** Version component input schemas so host apps can migrate saved inputs when reopening a component from chat history. Leave the original entry unchanged, and mark the component as unavailable if its inputs can’t be migrated.
+5. **Component prefiltering.** Rank the components the host app makes available by relevance to the prompt and conversation context. Give the model a bounded shortlist of tools so IDI can support catalogs with thousands of components.
+6. **Suggested follow-up messages.** Suggest what the user is most likely to say or ask next based on the conversation.
 
 ---
 

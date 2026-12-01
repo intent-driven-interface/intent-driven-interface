@@ -6,8 +6,6 @@ import type {
 import { trimMessagesForAgent } from '@intent-driven-interface/backend/trim-messages-for-agent';
 import { DefaultChatTransport } from 'ai';
 
-import type { ComponentMap } from '../component-map/define-component-map.js';
-import { convertComponentMapForBackend } from './component-map-for-backend.conversion.js';
 
 /** Host endpoint and optional authentication headers shared by both request types. */
 export type IDIBackend = {
@@ -15,17 +13,14 @@ export type IDIBackend = {
   requestHeaders?: HeadersInit;
 };
 
-export function createGenerationTransport(
-  backend: IDIBackend,
-  components: ComponentMap
-) {
+export function createGenerationTransport(backend: IDIBackend) {
   return new DefaultChatTransport<IDIChatMessage>({
     api: backend.url,
-    prepareSendMessagesRequest: async ({ messages }) => ({
+    prepareSendMessagesRequest: ({ messages }) => ({
       headers: backend.requestHeaders,
       body: {
         messages: trimMessagesForAgent(messages),
-        componentMap: await convertComponentMapForBackend(components),
+
       } satisfies IDIGenerationRequest,
     }),
   });

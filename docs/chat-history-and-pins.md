@@ -81,23 +81,30 @@ function renderPinButton(part: {
 
 ### Show and reopen pins
 
-To reopen a pin, pass its saved component ID and input to `openComponent` from `useIDI`. IDI opens a new instance in the chat without a model turn.
-
-In your client chat component, read pins for the signed-in user with your app’s `usePins()` hook. In this example the hook returns a list of `{ id, componentId, input }` records with registered component IDs. Skip components that no longer allow standalone opening or no longer accept the saved input.
+To reopen a pin, call `openComponent` from `useIDI` with the saved component ID and input. This opens a new instance in the chat without calling the model.
 
 ```tsx
+import { getComponentInputSchema } from '@intent-driven-interface/backend/component-schemas';
+
 const pins = usePins();
 
 const pinsList = (
   <ul>
     {pins.map(({ id, componentId, input }) => {
-      const component = components[componentId];
-      if (!component || component.disableStandaloneOpen) return null;
+      const componentSchema = componentSchemas[componentId];
+      if (!componentSchema) return null;
+      if ('disableStandaloneOpen' in componentSchema && componentSchema.disableStandaloneOpen) {
+        console.error(`Standalone opening is disabled for ${componentId}.`);
+        return null;
+      }
 
-      const savedInput = component.inputSchema.safeParse(input);
-      if (!savedInput.success) return null;
+      const savedInput = getComponentInputSchema(componentSchema).safeParse(input);
+      if (!savedInput.success) {
+        console.error(`Saved input is invalid for ${componentId}.`);
+        return null;
+      }
 
-      const Summary = component.componentSummary;
+      const Summary = components[componentId].componentSummary;
       return (
         <li key={id}>
           <Summary componentInput={savedInput.data} />

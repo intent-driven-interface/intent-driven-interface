@@ -1,35 +1,25 @@
 'use client';
 
-import { defineIDIComponent, schema } from '@intent-driven-interface/frontend';
+import { defineComponent } from '@intent-driven-interface/frontend';
 import { useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { getCalendarDate } from './berlin-calendar';
-import { shipmentIdInputSchema } from './shipment-input';
+import {
+  carrierQuoteIds,
+  compareCarriersTitle as actionTitle,
+  parseCarrierDeliveryDeadline,
+  type CarrierComparisonOutcome,
+  type CarrierQuote as Quote,
+  type compareCarriersSchema,
+} from './compare-carriers.schema';
 import { ShipmentPicker } from './shipment-picker';
 import { useShipmentSelection } from './use-shipment-selection';
 
-const actionTitle = 'Compare carriers';
 const priceFormatter = new Intl.NumberFormat('en-IE', {
   style: 'currency',
   currency: 'EUR',
 });
-
-// Fictional quote contracts and deterministic calendar-day pricing.
-const quoteIdSchema = schema.enum([
-  'meadow-economy',
-  'harbor-standard',
-  'comet-express',
-]);
-const quoteSchema = schema.object({
-  id: quoteIdSchema,
-  carrierName: schema.string(),
-  price: schema.number().positive().describe('Total price in EUR.'),
-  currency: schema.literal('EUR'),
-  serviceLevel: schema.enum(['Economy', 'Standard', 'Express']),
-  deliveryDate: schema.iso.date(),
-});
-type Quote = schema.infer<typeof quoteSchema>;
 
 const carrierRates: Record<
   Quote['id'],
@@ -59,7 +49,7 @@ const carrierRates: Record<
 };
 
 function getQuotes(dispatchDate: string): Quote[] {
-  return quoteIdSchema.options.map((id) => {
+  return carrierQuoteIds.map((id) => {
     const { calendarDays, ...rate } = carrierRates[id];
     const deliveryDate = getCalendarDate(dispatchDate, calendarDays)
       .toISOString()
@@ -77,58 +67,16 @@ function formatPrice(quote: Pick<Quote, 'price'>) {
   return priceFormatter.format(quote.price);
 }
 
-const outputSchema = schema.discriminatedUnion('status', [
-  schema.object({
-    status: schema.literal('confirmed'),
-    shipmentId: schema.string(),
-    quote: quoteSchema,
-  }),
-  schema.object({
-    status: schema.literal('cancelled'),
-    shipmentId: schema.string().nullable(),
-  }),
-]);
-
-/** Compare demo carriers and return an explicit choice, never a shipment mutation. */
-export const compareCarriers = defineIDIComponent({
-  title: actionTitle,
-  description:
-    'Compare three carrier quotes by EUR price, delivery date, and service level. The user can choose a shipment if needed, edit the inclusive delivery deadline, then confirm an eligible quote or cancel. Confirmation records the quote without booking a carrier.',
-  inputSchema: schema.object({
-    shipmentId: shipmentIdInputSchema,
-    dispatchDate: schema.iso
-      .date()
-      .describe(
-        'Dispatch date in YYYY-MM-DD. Use today in Europe/Berlin if no dispatch date is requested. Delivery is dispatch plus 5, 3, or 1 calendar days, including weekends. Example dates illustrate the format and deadline arithmetic, not dates to reuse.'
-      ),
-    deliverBy: schema.iso
-      .date()
-      .nullable()
-      .describe(
-        'Inclusive latest delivery date, YYYY-MM-DD, or null for no deadline. Quotes arriving after this date remain visible but cannot be selected.'
-      ),
-    selectedQuoteId: quoteIdSchema
-      .nullable()
-      .describe(
-        'Preselect only a requested quote: meadow-economy (Meadow Parcel, EUR 8.90, +5 calendar days), harbor-standard (Harbor Dispatch, EUR 13.50, +3), or comet-express (Comet Courier, EUR 22.00, +1). Null means no choice. Ineligible quotes cannot be confirmed; never silently substitute another.'
-      ),
-  }),
-  inputExamples: [
-    {
-      shipmentId: null,
-      dispatchDate: '2026-04-06',
-      deliverBy: '2026-04-09',
-      selectedQuoteId: 'harbor-standard',
-    },
-  ],
-  outputSchema,
+export const compareCarriers = defineComponent<typeof compareCarriersSchema>({
   component: function CompareCarriers({
     componentInput,
     setComponentInput,
     closeComponent,
   }) {
     const id = useId();
-    const [busy, setBusy] = useState<'confirmed' | 'cancelled' | null>(null);
+    const [busy, setBusy] = useState<CarrierComparisonOutcome['status'] | null>(
+      null
+    );
     const [error, setError] = useState<string | null>(null);
     const { shipment, chooseShipment, headingRef } = useShipmentSelection(
       componentInput.shipmentId,
@@ -167,7 +115,7 @@ export const compareCarriers = defineIDIComponent({
       meetsDeadline(quote, componentInput.deliverBy)
     ).length;
 
-    async function finish(output: schema.infer<typeof outputSchema>) {
+    async function finish(output: CarrierComparisonOutcome) {
       if (busy !== null) return;
       setBusy(output.status);
       setError(null);
@@ -222,12 +170,10 @@ export const compareCarriers = defineIDIComponent({
               value={componentInput.deliverBy ?? ''}
               aria-describedby={`${id}-deadline-help`}
               onChange={(event) => {
-                const parsed = schema.iso
-                  .date()
-                  .nullable()
-                  .safeParse(event.currentTarget.value || null);
-                if (!parsed.success) return;
-                const deliverBy = parsed.data;
+                const deliverBy = parseCarrierDeliveryDeadline(
+                  event.currentTarget.value || null
+                );
+                if (deliverBy === undefined) return;
                 setError(null);
                 setComponentInput((previous) => {
                   const previousQuote = getQuotes(previous.dispatchDate).find(

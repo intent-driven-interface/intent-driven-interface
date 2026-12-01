@@ -1,25 +1,25 @@
 'use client';
 
-import { defineIDIComponent, schema } from '@intent-driven-interface/frontend';
+import { defineComponent } from '@intent-driven-interface/frontend';
 import { useCallback, useId, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '../../ui/button';
 import {
   channelLabels,
-  channelSchema,
   confirmedNotificationStatus,
-  inputSchema,
+  delayNotificationTitle as actionTitle,
   maxNotificationMessageLength,
   maxNotificationSubjectLength,
-  notificationSchema,
-  outputSchema,
-  recipientIdSchema,
+  notificationChannels,
+  notificationRecipientIds,
+  parseNotificationRecipientId,
   recipients,
-} from './delay-notification-contracts';
+  type composeDelayNotificationSchema,
+  type DelayNotificationOutcome,
+  type DelayNotificationPreview,
+} from './compose-delay-notification.schema';
 import { ShipmentPicker } from './shipment-picker';
 import { useShipmentSelection } from './use-shipment-selection';
-
-const actionTitle = 'Compose delay notification';
 
 const fieldClassName =
   'min-h-10 w-full min-w-0 rounded-md border border-muted-foreground bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none';
@@ -28,35 +28,21 @@ function focusPreviewHeading(heading: HTMLHeadingElement | null) {
   heading?.focus();
 }
 
-/** Confirmation records the reviewed message, not a delivery receipt. */
-export const composeDelayNotification = defineIDIComponent({
-  title: actionTitle,
-  description:
-    'Draft a delay notice using known shipment details. The user chooses a shipment, recipient, and channel (email or SMS), then reviews the message before confirming or cancelling. Confirmation records the approved notification in chat.',
-  inputSchema,
-  inputExamples: [
-    {
-      shipmentId: null,
-      recipientId: 'alex',
-      channel: 'sms',
-      subject: '',
-      message:
-        'Hi, your delivery is delayed. We’re sorry for the inconvenience.',
-    },
-  ],
-  outputSchema,
+export const composeDelayNotification = defineComponent<
+  typeof composeDelayNotificationSchema
+>({
   component: function ComposeDelayNotification({
     componentInput,
     setComponentInput,
     closeComponent,
   }) {
     const id = useId();
-    const [preview, setPreview] = useState<schema.infer<
-      typeof notificationSchema
-    > | null>(null);
-    const [busy, setBusy] = useState<
-      schema.infer<typeof outputSchema>['status'] | null
-    >(null);
+    const [preview, setPreview] = useState<DelayNotificationPreview | null>(
+      null
+    );
+    const [busy, setBusy] = useState<DelayNotificationOutcome['status'] | null>(
+      null
+    );
     const [error, setError] = useState<string | null>(null);
     const finishing = useRef(false);
     const returningFromPreview = useRef(false);
@@ -83,7 +69,7 @@ export const composeDelayNotification = defineIDIComponent({
       setComponentInput((previous) => ({ ...previous, ...changes }));
     }
 
-    async function finish(output: schema.infer<typeof outputSchema>) {
+    async function finish(output: DelayNotificationOutcome) {
       if (finishing.current) return;
       finishing.current = true;
       setBusy(output.status);
@@ -184,17 +170,16 @@ export const composeDelayNotification = defineIDIComponent({
                   value={componentInput.recipientId ?? ''}
                   aria-describedby={`${id}-recipient-help`}
                   className={fieldClassName}
-                  onChange={(event) => {
-                    const parsed = recipientIdSchema.safeParse(
-                      event.currentTarget.value
-                    );
+                  onChange={(event) =>
                     updateDraft({
-                      recipientId: parsed.success ? parsed.data : null,
-                    });
-                  }}
+                      recipientId: parseNotificationRecipientId(
+                        event.currentTarget.value
+                      ),
+                    })
+                  }
                 >
                   <option value="">Choose a recipient</option>
-                  {recipientIdSchema.options.map((recipientId) => (
+                  {notificationRecipientIds.map((recipientId) => (
                     <option key={recipientId} value={recipientId}>
                       {recipients[recipientId].name}
                     </option>
@@ -213,7 +198,7 @@ export const composeDelayNotification = defineIDIComponent({
               <fieldset className="min-w-0">
                 <legend className="mb-2 text-sm font-medium">Channel</legend>
                 <div className="grid grid-cols-2 gap-2">
-                  {channelSchema.options.map((channel) => (
+                  {notificationChannels.map((channel) => (
                     <label
                       key={channel}
                       className={`flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring motion-reduce:transition-none ${componentInput.channel === channel ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}`}

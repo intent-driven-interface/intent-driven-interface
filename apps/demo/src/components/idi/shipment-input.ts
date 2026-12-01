@@ -1,4 +1,4 @@
-import { schema } from '@intent-driven-interface/frontend';
+import { schema } from '@intent-driven-interface/backend/component-schemas';
 
 export const shipmentIdInputSchema = schema
   .string()

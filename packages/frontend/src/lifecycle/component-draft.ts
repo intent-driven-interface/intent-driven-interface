@@ -1,8 +1,11 @@
 import { type UIToolMetadata } from '@intent-driven-interface/backend/api-contracts';
 import { type JSONType, z } from 'zod';
 
-import { type ComponentMap } from '../component-map/define-component-map.js';
-import { type ComponentStateUpdate } from '../component-map/define-idi-component.js';
+import {
+  getComponentInputSchema,
+  type ComponentSchemas,
+} from '@intent-driven-interface/backend/component-schemas';
+import { type ComponentStateUpdate } from '../component-map/define-component.js';
 
 const isSameDraftValue = (
   previous: JSONType | undefined,
@@ -37,23 +40,24 @@ const isSameDraftValue = (
 
 /** Validates the replacement and preserves metadata identity if the draft is unchanged. */
 export const updateInputDraft = (
-  component: Pick<ComponentMap[string], 'inputSchema'>,
+  component: Pick<ComponentSchemas[string], 'inputSchema'>,
   metadata: UIToolMetadata,
   invocationInput: unknown,
   update: ComponentStateUpdate<object>
 ): UIToolMetadata => {
-  const previous = component.inputSchema.parse(
+  const inputSchema = getComponentInputSchema(component);
+  const previous = inputSchema.parse(
     metadata.componentInputState ?? invocationInput
   );
   const next = typeof update === 'function' ? update(previous) : update;
-  const value = z.json().parse(component.inputSchema.parse(next));
+  const value = z.json().parse(inputSchema.parse(next));
   if (isSameDraftValue(metadata.componentInputState, value)) return metadata;
   return { ...metadata, componentInputState: value };
 };
 
 /** Clears the draft on undefined, preserving metadata identity if unchanged. */
 export const updateOutputDraft = (
-  component: Pick<ComponentMap[string], 'outputSchema'>,
+  component: Pick<ComponentSchemas[string], 'outputSchema'>,
   metadata: UIToolMetadata,
   update: ComponentStateUpdate<object | undefined>
 ): UIToolMetadata => {

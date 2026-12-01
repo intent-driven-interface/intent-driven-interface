@@ -4,6 +4,7 @@ import {
   streamText,
   toUIMessageStream,
   type LanguageModel,
+  type ToolSet,
 } from 'ai';
 
 import {
@@ -12,7 +13,6 @@ import {
   type IDIGenerationRequest,
 } from '../api-contracts.js';
 import { trimMessagesForAgent } from '../trim-messages-for-agent.js';
-import { buildToolsFromComponentMap } from './component-map-to-tools.conversion.js';
 import { convertIDIChatMessagesToModelMessages } from './model-message.conversion.js';
 
 export type AgentGenerationSettings = Pick<
@@ -25,11 +25,13 @@ export type AgentGenerationSettings = Pick<
 
 /** Streams a single model turn; component tools are completed by the client. */
 export async function streamAgentTurn(
-  { messages, componentMap }: IDIGenerationRequest,
-  settings: AgentGenerationSettings & { instructions: string },
+  { messages }: IDIGenerationRequest,
+  { tools, ...settings }: AgentGenerationSettings & {
+    instructions: string;
+    tools: ToolSet;
+  },
   publishAssistantMessage?: (message: IDIChatMessage) => Promise<void>
 ): Promise<Response> {
-  const tools = buildToolsFromComponentMap(componentMap);
   const modelMessages = await convertIDIChatMessagesToModelMessages(
     trimMessagesForAgent(messages)
   );

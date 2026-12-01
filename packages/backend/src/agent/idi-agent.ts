@@ -2,14 +2,19 @@ import {
   createLoggerForModule,
   getTraceContext,
 } from '@futuristic.digital/logger';
-
+import { type ToolSet } from 'ai';
 
 import {
   hasStreamingParts,
   idiRequestBodySchema,
   type IDIChatMessage,
 } from '../api-contracts.js';
-import { streamAgentTurn, type AgentGenerationSettings } from '../generation/agent-turn.stream.js';
+import { type ComponentSchemas } from '../component-schemas.js';
+import {
+  streamAgentTurn,
+  type AgentGenerationSettings,
+} from '../generation/agent-turn.stream.js';
+import { buildComponentTools } from '../generation/component-schemas-to-tools.conversion.js';
 import { defaultAgentSettings } from './default.instructions.js';
 
 const logger = createLoggerForModule(import.meta.url);
@@ -20,6 +25,9 @@ export type OnMessageUpdate = (message: IDIChatMessage) => void | Promise<void>;
 
 /** Host-supplied configuration for an IDI agent. */
 export type IDIAgentOptions = AgentGenerationSettings & {
+  /** Shared component schemas used to configure this agent's tools. */
+  componentSchemas: ComponentSchemas;
+
   /** Appended to the shared base instructions from {@link defaultAgentSettings}. */
   instructions?: string;
 
@@ -40,6 +48,7 @@ export type IDIAgentOptions = AgentGenerationSettings & {
 export class IDIAgent {
   private readonly generationSettings: AgentGenerationSettings;
   private readonly instructions: string;
+  private readonly tools: ToolSet;
 
   private readonly onMessageUpdate?: OnMessageUpdate;
 
@@ -50,7 +59,7 @@ export class IDIAgent {
     temperature,
     maxOutputTokens,
     instructions: additionalInstructions,
-
+    componentSchemas,
     onMessageUpdate,
   }: IDIAgentOptions) {
     this.generationSettings = {
@@ -61,6 +70,7 @@ export class IDIAgent {
       maxOutputTokens,
     };
 
+    this.tools = buildComponentTools(componentSchemas);
     this.onMessageUpdate = onMessageUpdate;
 
     const defaultInstructionsTrimmed = defaultAgentSettings.instructions
@@ -117,7 +127,11 @@ export class IDIAgent {
     });
     return streamAgentTurn(
       request,
-      { ...this.generationSettings, instructions: this.instructions },
+      {
+        ...this.generationSettings,
+        instructions: this.instructions,
+        tools: this.tools,
+      },
       this.onMessageUpdate ? publishUpdate : undefined
     );
   }
