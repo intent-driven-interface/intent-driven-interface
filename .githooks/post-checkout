@@ -1,0 +1,10 @@
+#!/bin/sh
+# Opt in with: git config --local core.hooksPath .githooks
+# Bootstrap only the initial full checkout of a linked worktree.
+set -eu
+
+. ./scripts/worktree-checkout.sh
+skip_unless_initial_linked_worktree_checkout "$@"
+
+printf '%s\n' '[worktree] Installing dependencies and copying missing environment files...'
+exec npm run worktree:setup

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3001 --webpack",
+    "dev": "next dev --webpack --port \"$LANDING_PORT\"",
     "build": "next build --webpack",
     "start": "next start --port 3001",
     "lint": "eslint src",

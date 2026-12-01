@@ -9,14 +9,15 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:landing": "npm run dev --workspace=landing",
+    "worktree:setup": "npm ci && copy-env-files",
+    "dev": "pick-ports DEMO_PORT=3000 LANDING_PORT=3001 -- turbo run dev",
+    "dev:landing": "pick-ports LANDING_PORT=3001 -- turbo run dev --filter=landing",
     "build:landing": "npm run build --workspace=landing",
-    "dev:demo": "turbo run dev --filter=demo...",
+    "dev:demo": "pick-ports DEMO_PORT=3000 -- turbo run dev --filter=demo...",
     "build:demo": "turbo run build --filter=demo",
     "build:packages": "turbo run build --filter='./packages/*'",
     "pretest": "npm run build:packages",
     "test": "vitest run",
-
     "test:landing": "playwright test --config=playwright.landing.config.ts",
     "lint": "turbo run lint && eslint tests",
     "clean": "turbo run clean",
@@ -29,6 +30,8 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@futuristic.digital/npm-publish": "^0.1.0",
+    "@futuristic.digital/pick-ports": "0.1.1",
+    "@futuristic.digital/worktree-env": "0.1.3",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

@@ -11,7 +11,7 @@ npm install
 npm run dev:demo
 ```
 
-Open [http://localhost:3000/demo](http://localhost:3000/demo). In development, use the Agentation toolbar in the bottom-right corner to annotate the UI and copy feedback.
+Open `/demo` on the local URL printed at startup (normally [http://localhost:3000/demo](http://localhost:3000/demo)). In development, use the Agentation toolbar in the bottom-right corner to annotate the UI and copy feedback.
 
 To enable live AI and the map, set either or both variables in `apps/demo/.env.local`, then restart the demo:
 

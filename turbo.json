@@ -12,6 +12,8 @@
       "dependsOn": ["^build"],
       "passThroughEnv": [
         "AI_GATEWAY_API_KEY",
+        "DEMO_PORT",
+        "LANDING_PORT",
         "NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN"
       ],
       "cache": false,
