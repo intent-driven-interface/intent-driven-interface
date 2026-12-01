@@ -18,7 +18,7 @@
     "build:packages": "turbo run build --filter='./packages/*'",
     "pretest": "npm run build:packages",
     "test": "vitest run",
-    "test:landing": "playwright test --config=playwright.landing.config.ts",
+    "test:landing": "playwright test --config=tests/landing/playwright.config.ts",
     "lint": "turbo run lint && eslint tests",
     "clean": "turbo run clean",
     "type-check": "turbo run type-check",
