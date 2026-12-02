@@ -107,7 +107,7 @@ export const spending = defineComponent<typeof spendingSchema>({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-auto min-h-11 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-left hover:bg-muted hover:text-card-foreground dark:hover:bg-muted"
+                  className="h-auto min-h-11 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-left focus-visible:ring-inset"
                   onClick={() =>
                     openComponent(
                       PURCHASE_DETAILS_COMPONENT_ID,
@@ -129,7 +129,7 @@ export const spending = defineComponent<typeof spendingSchema>({
                     {formatCurrency(purchase.amountCents)}
                   </span>
                   <ChevronRight
-                    className="text-muted-foreground"
+                    className="text-primary"
                     aria-hidden="true"
                   />
                 </Button>

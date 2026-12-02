@@ -128,7 +128,7 @@ function PinnedComponentItem({
       variant="ghost"
       disabled={disabled}
       title="Reopen with saved inputs"
-      className="h-auto min-h-11 w-full justify-start whitespace-normal wrap-anywhere border border-sidebar-border px-3 py-3 text-left motion-reduce:transition-none"
+      className="h-auto min-h-11 w-full justify-start whitespace-normal wrap-anywhere border border-primary/45 px-3 py-3 text-left enabled:hover:border-primary disabled:border-sidebar-border motion-reduce:transition-none"
       onClick={() => {
         openComponent(componentId, savedInput);
         onOpen();

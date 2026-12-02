@@ -26,7 +26,7 @@ const monthFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 const fieldClassName =
-  'block w-full appearance-none rounded-md border border-muted-foreground bg-background px-2 py-1.5 pr-8 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'block w-full appearance-none rounded-md border border-primary/65 bg-background px-2 py-1.5 pr-8 text-sm hover:border-primary focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 const chevronClassName =
   'pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground';
 const filterFields = spendingSchema.inputSchema.shape;

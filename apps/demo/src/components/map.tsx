@@ -238,7 +238,7 @@ function MapPin({
           aria-expanded={open}
           aria-controls={open ? popupId : undefined}
           onKeyDown={handleEscape}
-          className="size-8 cursor-pointer rounded-full border-2 border-background text-xs tabular-nums shadow-sm aria-expanded:bg-chart-1"
+          className="size-8 cursor-pointer rounded-full border-2 border-background text-xs tabular-nums shadow-sm aria-expanded:ring-2 aria-expanded:ring-primary"
           onClick={(event) => {
             // Don't let this click reach Mapbox's close-on-map-click handler.
             event.stopPropagation();
@@ -269,7 +269,7 @@ function MapPin({
               variant="ghost"
               size="icon-sm"
               aria-label="Close popup"
-              className="absolute top-1 right-1"
+              className="absolute top-1 right-1 text-primary"
               onClick={closeAndRestoreFocus}
             >
               <X aria-hidden="true" />

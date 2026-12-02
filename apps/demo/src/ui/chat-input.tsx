@@ -83,7 +83,7 @@ export function ChatInput({
               size="sm"
               aria-disabled={isBusy}
               onClick={() => void sendRequest(suggestion, 'suggestion')}
-              className="h-auto min-h-9 max-w-full justify-start border-input whitespace-normal px-3 py-1.5 text-left text-xs leading-snug"
+              className="h-auto min-h-9 max-w-full justify-start whitespace-normal px-3 py-1.5 text-left text-xs leading-snug"
             >
               {suggestion}
             </Button>
@@ -92,7 +92,7 @@ export function ChatInput({
 
         <form
           aria-label="Chat prompt"
-          className="flex items-end gap-2 rounded-xl border border-input bg-card p-1.5 has-[textarea:focus]:border-ring has-[textarea:focus]:ring-1 has-[textarea:focus]:ring-ring"
+          className="flex items-end gap-2 rounded-xl border border-primary/75 bg-card p-1.5 has-[textarea:read-only]:border-border has-[textarea:read-only]:bg-muted has-[textarea:read-write:focus]:border-primary has-[textarea:read-write:focus]:ring-1 has-[textarea:read-write:focus]:ring-primary"
           onSubmit={(event) => {
             event.preventDefault();
             void sendRequest(input, 'composer');

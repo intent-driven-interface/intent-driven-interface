@@ -88,6 +88,7 @@ export function RenderComponent({
               variant="ghost"
               size="sm"
               disabled={disabled}
+              className="text-primary disabled:text-muted-foreground"
               onClick={() => pinComponent(componentId, componentInput)}
               aria-label={`${pinLabel}: ${renderComponentPart.title ?? componentId}`}
             >
@@ -122,7 +123,7 @@ export function RenderComponent({
               onClick={() => {
                 if (!disabled) openComponent(componentId, componentInput);
               }}
-              className="cursor-pointer text-left text-foreground transition-colors after:absolute after:inset-0 after:rounded-lg hover:text-primary focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring aria-disabled:cursor-default aria-disabled:opacity-50 motion-reduce:transition-none"
+              className="cursor-pointer text-left text-foreground after:absolute after:inset-0 after:rounded-lg after:border after:border-primary/45 not-aria-disabled:hover:after:bg-primary/5 aria-disabled:after:border-transparent focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring aria-disabled:cursor-default aria-disabled:opacity-50 motion-reduce:transition-none"
             >
               <span className="sr-only">Open again: </span>
               {summary}

@@ -101,7 +101,7 @@ function LocationPurchases({
             <Button
               type="button"
               variant="ghost"
-              className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal px-3 py-2 text-left hover:bg-muted hover:text-foreground focus-visible:ring-inset"
+              className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal px-3 py-2 text-left focus-visible:ring-inset"
               onClick={() => onSelectPurchase(purchase.id)}
             >
               <span className="min-w-0 flex-1 wrap-anywhere">
@@ -116,12 +116,7 @@ function LocationPurchases({
               <span className="shrink-0 tabular-nums">
                 {formatCurrency(purchase.amountCents)}
               </span>
-              {!inPopup && (
-                <ChevronRight
-                  className="text-muted-foreground"
-                  aria-hidden="true"
-                />
-              )}
+              <ChevronRight className="text-primary" aria-hidden="true" />
             </Button>
           </li>
         ))}
@@ -198,7 +193,7 @@ export function PurchaseLocations({
         </p>
       )}
       <details open={accessToken ? undefined : true}>
-        <summary className="w-fit cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <summary className="w-fit cursor-pointer py-3 text-sm font-medium marker:text-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           {purchaseLocationsLabel}
         </summary>
         <PurchaseLocationList

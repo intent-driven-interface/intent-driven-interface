@@ -10,7 +10,7 @@
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: #282a27;
+  --primary: #2563eb;
   --primary-foreground: #fff;
   --secondary: #eeefec;
   --secondary-foreground: var(--foreground);
@@ -22,7 +22,7 @@
   --destructive-foreground: #fff;
   --border: #dedfda;
   --input: #8c8f86;
-  --ring: #52614f;
+  --ring: var(--primary);
   --chart-1: #52614f;
   --chart-2: #56708e;
   --chart-3: #88643c;
@@ -44,8 +44,8 @@
     --background: #181917;
     --foreground: #f3f3ef;
     --card: #20221f;
-    --primary: #e7e9e2;
-    --primary-foreground: #20211f;
+    --primary: #60a5fa;
+    --primary-foreground: var(--background);
     --secondary: #2d302b;
     --muted: #282a26;
     --muted-foreground: #b6b9b1;
@@ -53,7 +53,7 @@
     --destructive-foreground: #20211f;
     --border: #373a34;
     --input: #81857a;
-    --ring: #b0bea9;
+
     --chart-1: #b0bea9;
     --chart-2: #95b3d3;
     --chart-3: #d3ac7f;

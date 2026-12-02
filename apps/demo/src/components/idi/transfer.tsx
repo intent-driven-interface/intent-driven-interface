@@ -49,7 +49,7 @@ const transferErrors = {
   'confirmation-required': 'Review and confirm the transfer again.',
 } satisfies Record<TransferRejection, string>;
 const fieldClassName =
-  'w-full min-w-0 appearance-none rounded-md border border-muted-foreground bg-background px-3 py-2 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'w-full min-w-0 appearance-none rounded-md border border-primary/65 bg-background px-3 py-2 pr-9 text-sm enabled:not-aria-invalid:hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive disabled:border-border disabled:bg-muted';
 const actionsClassName = 'flex flex-wrap justify-end gap-2';
 
 function formatEditableAmount(amountCents: number | null): string {
