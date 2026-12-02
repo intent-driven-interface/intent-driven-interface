@@ -76,7 +76,7 @@ export function ChatInput({
         <div
           role="group"
           aria-label="Example prompts"
-          className="mb-3 flex max-h-[min(6rem,15dvh)] flex-wrap gap-2 overflow-y-auto p-1 sm:max-h-none"
+          className="mb-3 flex max-h-[min(6rem,15dvh)] flex-wrap gap-2 overflow-y-auto p-1 sm:[@media(min-height:40rem)]:max-h-none"
         >
           {suggestions.map((suggestion) => (
             <button

@@ -13,14 +13,14 @@ npm run dev:demo
 
 Open `/demo` on the local URL printed at startup (normally [http://localhost:3000/demo](http://localhost:3000/demo)). In development, use the Agentation toolbar in the bottom-right corner to annotate the UI and copy feedback.
 
-To enable live AI and the map, set either or both variables in `apps/demo/.env.local`, then restart the demo:
+For local AI replies, set `AI_GATEWAY_API_KEY` in `apps/demo/.env.local`. Set `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` there too if you want to use the map. Restart the demo after changing either variable:
 
 ```dotenv
 AI_GATEWAY_API_KEY=your_ai_gateway_key
 NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=your_mapbox_access_token
 ```
 
-Live AI sends chat and component data to Vercel AI Gateway and may incur model charges. Use fictional data only. If the map can’t load, the component shows the shipment list instead.
+Without Gateway credentials, prompts remain available but won’t get an AI reply. Live AI sends chat and component data to Vercel AI Gateway and may incur model charges. Use fictional data only. If the map can’t load, the component shows the shipment list instead.
 
 ## Try the workflows
 
@@ -33,8 +33,8 @@ Live AI sends chat and component data to Vercel AI Gateway and may incur model c
 
 ## How it fits together
 
-- `src/components/idi` defines the component map, input and output schemas, summaries, and rules for opening each view.
+- `src/components/idi/component-schemas.ts` registers the shared input and output contracts and opening rules. `src/components/idi/components.ts` registers the React views and summaries.
 - Chat messages and shipment edits live only in page memory. Only pinned tool settings are saved to local storage.
-- `src/app/api/idi/route.ts` handles AI generation and acknowledges component updates without storing messages. The model resolves relative dates in Europe/Berlin.
+- `src/app/api/idi/route.ts` passes requests to the demo agent. The agent generates replies to text prompts and acknowledges component-only updates without calling the model or storing messages. Delivery-slot availability uses Europe/Berlin.
 
 See [chat history and pins](../../docs/chat-history-and-pins.md), [follow-up components](../../docs/follow-up-components.md), and the [HTTP API](../../docs/http-api.md).

@@ -159,7 +159,7 @@ export const selectDeliverySlot = defineComponent<
                 const date = parseDeliverySlotDate(event.currentTarget.value);
                 if (date !== undefined) selectDate(date);
               }}
-              className="min-h-10 w-full min-w-0 rounded-md border border-muted-foreground bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:w-auto"
+              className="min-h-10 w-full min-w-0 max-w-full rounded-md border border-muted-foreground bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:w-auto"
             />
             <p id={`${id}-date-help`} className="text-xs text-muted-foreground">
               Choose any date to browse its week. Deliveries start tomorrow,
@@ -267,7 +267,7 @@ export const selectDeliverySlot = defineComponent<
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           <Button
             type="button"
             variant="outline"

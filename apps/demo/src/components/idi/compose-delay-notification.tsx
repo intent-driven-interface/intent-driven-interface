@@ -326,7 +326,7 @@ export const composeDelayNotification = defineComponent<
             <p className="text-xs text-muted-foreground">
               Confirm to save the reviewed notification in chat.
             </p>
-            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
               <Button
                 type="button"
                 variant="outline"

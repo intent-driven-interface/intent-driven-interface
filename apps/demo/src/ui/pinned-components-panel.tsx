@@ -83,17 +83,18 @@ export function PinnedComponentsPanel({
                 Pin a tool in chat to reopen it here with your selections.
               </p>
             ) : (
-              <nav aria-label="Pinned tools" className="space-y-2 p-1">
+              <ul role="list" aria-label="Pinned tools" className="space-y-2 p-1">
                 {availablePins.map((pin) => (
-                  <PinnedComponentItem
-                    key={pin.id}
-                    pin={pin}
-                    disabled={disabled}
-                    openComponent={openComponent}
-                    onOpen={onClose}
-                  />
+                  <li key={pin.id}>
+                    <PinnedComponentItem
+                      pin={pin}
+                      disabled={disabled}
+                      openComponent={openComponent}
+                      onOpen={onClose}
+                    />
+                  </li>
                 ))}
-              </nav>
+              </ul>
             )}
           </div>
         </div>

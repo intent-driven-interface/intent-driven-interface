@@ -279,7 +279,12 @@ function Developers() {
               <figcaption className="border-b border-rule px-4 py-2 font-mono text-xs text-muted sm:px-5">
                 {filename}
               </figcaption>
-              <pre tabIndex={0} aria-label={filename} className="overflow-x-auto p-4 font-mono text-xs leading-5 sm:p-5">
+              <pre
+                role="region"
+                aria-label={filename}
+                tabIndex={0}
+                className="overflow-x-auto p-4 font-mono text-xs leading-5 focus-visible:-outline-offset-4 sm:p-5"
+              >
                 <code>{code}</code>
               </pre>
             </figure>

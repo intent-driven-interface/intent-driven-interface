@@ -189,7 +189,7 @@ export const compareCarriers = defineComponent<typeof compareCarriersSchema>({
                   };
                 });
               }}
-              className="min-h-10 w-full min-w-0 rounded-md border border-muted-foreground bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:w-auto"
+              className="min-h-10 w-full min-w-0 max-w-full rounded-md border border-muted-foreground bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:w-auto"
             />
             <p
               id={`${id}-deadline-help`}
@@ -277,7 +277,7 @@ export const compareCarriers = defineComponent<typeof compareCarriersSchema>({
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           <Button
             type="button"
             variant="outline"
