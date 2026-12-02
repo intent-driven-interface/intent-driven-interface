@@ -12,6 +12,7 @@ import {
 } from '../lifecycle/component-lifecycle.js';
 import { hasInactiveComponents } from '../lifecycle/component-displacement.js';
 import { createAppendComponentMessage } from '../lifecycle/open-component.js';
+import { logger } from '../logger.js';
 import type { NotifyMessageUpdate } from '../transport/use-message-updates.js';
 
 /** Coordinates chat turns with local actions so a new turn sees finalized components. */
@@ -103,7 +104,7 @@ export function useConversationActions<Schemas extends ComponentSchemas>(
   const openComponent = useCallback<OpenComponent<Schemas>>(
     (componentId, ...[input]) => {
       if (componentSchemas[componentId]?.disableStandaloneOpen) {
-        console.error(
+        logger.error(
           `Standalone open is disabled for component '${componentId}'.`
         );
         return;

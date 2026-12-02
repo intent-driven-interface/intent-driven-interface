@@ -1,3 +1,4 @@
+
 import {
   createUIMessageStreamResponse,
   generateId,
@@ -13,6 +14,7 @@ import {
   type IDIGenerationRequest,
 } from '../api-contracts.js';
 import { IDIRequestError } from '../agent/idi-request-error.js';
+import { getRequestLogger } from '../logger.js';
 import { fitModelContext } from './model-context.fitting.js';
 
 export type AgentGenerationSettings = Pick<
@@ -63,11 +65,41 @@ export async function streamAgentTurn(
 
   await beforeStream?.();
 
+  const requestLogger = getRequestLogger();
+  let firstOutputMs: number | null = null;
+  const startedAt = performance.now();
+  const elapsedMs = () => Math.round(performance.now() - startedAt);
   const stream = streamText({
     ...settings,
     messages: fittedContext.modelMessages,
     maxOutputTokens: fittedContext.maxOutputTokens,
     tools,
+    onChunk: ({ chunk }) => {
+      if (
+        firstOutputMs === null &&
+        ((chunk.type === 'text-delta' && chunk.text.length > 0) ||
+          (chunk.type === 'reasoning-delta' && chunk.text.length > 0) ||
+          chunk.type === 'tool-input-start' ||
+          (chunk.type === 'tool-input-delta' && chunk.delta.length > 0) ||
+          chunk.type === 'tool-call')
+      ) {
+        firstOutputMs = elapsedMs();
+      }
+      if (chunk.type === 'finish' || chunk.type === 'abort') {
+        requestLogger.info('IDI model turn ended', {
+          finishReason:
+            chunk.type === 'finish' ? chunk.finishReason : 'aborted',
+          firstOutputMs,
+          totalMs: elapsedMs(),
+        });
+      }
+    },
+    onStepError: () => {
+      requestLogger.warn('IDI model turn failed', {
+        firstOutputMs,
+        totalMs: elapsedMs(),
+      });
+    },
   });
 
   const lastMessage = messages.at(-1);

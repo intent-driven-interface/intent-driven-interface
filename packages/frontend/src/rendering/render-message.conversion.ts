@@ -17,6 +17,7 @@ import {
   isComponentToolPart,
   readToolMetadata,
 } from '../lifecycle/component-part.js';
+import { logger } from '../logger.js';
 import {
   type ComponentRenderUIPart,
   type IDIRenderMessage,
@@ -46,7 +47,7 @@ const convertToolPartToRenderPart = <
   const inputSchema = getComponentInputSchema<Schemas[K]>(componentSchema);
   const parsedInput = inputSchema.safeParse(input ?? {});
   if (!parsedInput.success) {
-    console.error(
+    logger.error(
       'component input schema validation failed',
       componentId,
       input,
@@ -65,7 +66,7 @@ const convertToolPartToRenderPart = <
       ? parsedInput
       : inputSchema.safeParse(metadata.componentInputState);
   if (!effectiveInput.success) {
-    console.error(
+    logger.error(
       'component input override validation failed',
       componentId,
       effectiveInput.error
@@ -125,7 +126,7 @@ export const convertIDIChatMessagesToRenderMessages = <
         if (isComponentToolPart(part)) {
           const componentId = getComponentIdFromToolType(part.type);
           if (!isComponentId(componentSchemas, componentId)) {
-            console.error(
+            logger.error(
               `tool '${componentId}' not found in component map`,
               `component map keys: ${Object.keys(componentSchemas).join(', ')}`
             );

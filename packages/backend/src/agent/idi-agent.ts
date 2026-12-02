@@ -1,7 +1,4 @@
-import {
-  createLoggerForModule,
-  getTraceContext,
-} from '@futuristic.digital/logger';
+
 import { type ToolSet } from 'ai';
 
 import {
@@ -15,12 +12,13 @@ import {
   type AgentGenerationSettings,
 } from '../generation/agent-turn.stream.js';
 import { buildComponentTools } from '../generation/component-schemas-to-tools.conversion.js';
+import { getRequestLogger } from '../logger.js';
 import { defaultAgentSettings } from './default.instructions.js';
 
 import { IDIRequestError } from './idi-request-error.js';
 import { readIDIRequestBody } from './read-idi-request-body.js';
 
-const logger = createLoggerForModule(import.meta.url);
+
 const messageUpdateFailure = 'Message update failed';
 
 /** Receives a complete message once per logical update rather than per token. */
@@ -91,7 +89,7 @@ export class IDIAgent {
     request: Request,
     { onMessageUpdate }: IDIChatRequestOptions = {}
   ): Promise<Response> {
-    const requestLogger = logger.child(getTraceContext());
+    const requestLogger = getRequestLogger();
 
     const publishUpdate = async (message: IDIChatMessage) => {
       try {

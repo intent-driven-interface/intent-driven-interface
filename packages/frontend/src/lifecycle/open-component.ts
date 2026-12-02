@@ -8,6 +8,7 @@ import {
   type ComponentSchemas,
 } from '@intent-driven-interface/backend/component-schemas';
 import { isComponentId } from '../component-map/is-component-id.js';
+import { logger } from '../logger.js';
 import { type NotifyMessageUpdate } from '../transport/use-message-updates.js';
 import { closeOpenComponents } from './component-lifecycle.js';
 import { type SetMessages } from './component-message-mutation.js';
@@ -36,7 +37,7 @@ export const createAppendComponentMessage =
     if (!canInteract()) return;
     const component = componentSchemas[componentId];
     if (!component || !isComponentId(componentSchemas, componentId)) {
-      console.error(
+      logger.error(
         `component '${componentId}' not found in component map`,
         `component map keys: ${Object.keys(componentSchemas).join(', ')}`
       );
@@ -46,7 +47,7 @@ export const createAppendComponentMessage =
     const inputSchema = getComponentInputSchema(component);
     const parsedInput = inputSchema.safeParse(componentInput.initial);
     if (!parsedInput.success) {
-      console.error(
+      logger.error(
         'component input schema validation failed',
         componentId,
         parsedInput.error
