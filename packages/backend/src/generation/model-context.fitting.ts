@@ -95,7 +95,8 @@ export async function fitModelContext(
   const selected: ModelMessage[][] = [];
   for (const { start, end } of recentExchanges(recentMessages)) {
     const exchange = await convertIDIChatMessagesToModelMessages(
-      recentMessages.slice(start, end)
+      recentMessages.slice(start, end),
+      end === recentMessages.length
     );
     remainingTokens -= estimateTokens(exchange);
     if (remainingTokens < 0) break;

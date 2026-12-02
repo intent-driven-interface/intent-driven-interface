@@ -3,17 +3,20 @@ import { convertToModelMessages } from 'ai';
 import { type IDIChatMessage, uiToolMetadataSchema } from '../api-contracts.js';
 
 /**
- * User and assistant messages carry their timestamps into the model prompt.
+ * Only the event triggering this turn carries its timestamp into the prompt.
  * Tool-call arguments retain the original input. Tool results expose the optional
  * full input override alongside the final outcome; UI metadata alone is invisible to the model.
  * The projection never modifies stored messages or component output schemas.
  */
 export const convertIDIChatMessagesToModelMessages = (
-  messages: IDIChatMessage[]
+  messages: IDIChatMessage[],
+  isCurrentExchange: boolean
 ) =>
   convertToModelMessages(
-    messages.map((message): IDIChatMessage => {
-      const parts = message.parts.map((part) => {
+    messages.map((message, messageIndex): IDIChatMessage => {
+      const triggersTurn =
+        isCurrentExchange && messageIndex === messages.length - 1;
+      const parts = message.parts.map((part, partIndex) => {
         if (
           !part.type.startsWith('tool-') ||
           !('toolCallId' in part) ||
@@ -24,6 +27,12 @@ export const convertIDIChatMessagesToModelMessages = (
         return {
           ...part,
           output: {
+            ...(triggersTurn &&
+            message.role === 'assistant' &&
+            partIndex === message.parts.length - 1 &&
+            metadata.closedAt
+              ? { closedAt: metadata.closedAt }
+              : {}),
             ...(metadata.componentInputState === undefined
               ? {}
               : { inputOverride: metadata.componentInputState }),
@@ -31,19 +40,18 @@ export const convertIDIChatMessagesToModelMessages = (
           },
         };
       });
-      if (message.role !== 'system') {
-        // Keep the timestamp inside the first SDK step, not in a separate assistant turn.
-        const firstContentIndex = parts.findIndex(
-          (part) => part.type !== 'step-start'
-        );
-        parts.splice(
-          firstContentIndex === -1 ? parts.length : firstContentIndex,
-          0,
-          {
-            type: 'text',
-            text: `[${message.metadata.timestamp}]\n`,
-          }
-        );
+
+      if (triggersTurn && message.role === 'user') {
+        const prefix = `(sent at: ${message.metadata.timestamp}):`;
+        const firstText = parts.find((part) => part.type === 'text');
+        if (firstText) {
+          parts[parts.indexOf(firstText)] = {
+            ...firstText,
+            text: `${prefix} ${firstText.text}`,
+          };
+        } else {
+          parts.unshift({ type: 'text', text: prefix });
+        }
       }
       return { ...message, parts };
     })

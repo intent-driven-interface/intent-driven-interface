@@ -1,7 +1,8 @@
 import { type UIMessage } from 'ai';
 import { z } from 'zod';
 
-const messageMetadataSchema = z.object({ timestamp: z.iso.datetime({ offset: true }) });
+const timestampSchema = z.iso.datetime({ offset: true });
+const messageMetadataSchema = z.object({ timestamp: timestampSchema });
 const timestampedMessageSchema = z.looseObject({ metadata: messageMetadataSchema });
 type MessageMetadata = z.infer<typeof messageMetadataSchema>;
 
@@ -22,7 +23,7 @@ export const uiToolMetadataSchema = z.object({
   /** Draft output is cleared from metadata on close; the final result lives in the tool output. */
   componentOutputState: z.json().optional(),
   /** Lifecycle end time, also used to display finalized output. */
-  closedAt: z.string().optional(),
+  closedAt: timestampSchema.optional(),
   agentFollowUp: z.boolean().optional(),
   /** Persisted caller snapshot used to resume a client-opened follow-up view. */
   resumeCaller: z
