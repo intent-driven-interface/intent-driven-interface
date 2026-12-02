@@ -29,6 +29,8 @@ type PurchaseLocationsProps = {
   onSelectPurchase: (purchaseId: string) => void;
 };
 
+const purchaseLocationsLabel = 'Purchase locations';
+
 type LocationGroup = {
   id: string;
   position: Marker['position'];
@@ -128,6 +130,32 @@ function LocationPurchases({
   );
 }
 
+function PurchaseLocationList({
+  groups,
+  onSelectPurchase,
+}: {
+  groups: LocationGroup[];
+  onSelectPurchase: PurchaseLocationsProps['onSelectPurchase'];
+}) {
+  return (
+    <ul
+      role="list"
+      aria-label={purchaseLocationsLabel}
+      className="divide-y rounded-md border bg-card text-card-foreground"
+    >
+      {groups.map((group) => (
+        <li key={group.id}>
+          <LocationPurchases
+            group={group}
+            onSelectPurchase={onSelectPurchase}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Uses the same purchase groups and detail actions in the list and map popups. */
 export function PurchaseLocations({
   purchases,
   onSelectPurchase,
@@ -135,6 +163,7 @@ export function PurchaseLocations({
   const groups = useMemo(() => groupByCoordinates(purchases), [purchases]);
   const [mapFailed, setMapFailed] = useState(false);
   const handleMapUnavailable = useCallback(() => setMapFailed(true), []);
+  const accessToken = mapFailed ? undefined : mapboxAccessToken;
 
   if (groups.length === 0) {
     return (
@@ -144,53 +173,49 @@ export function PurchaseLocations({
     );
   }
 
-  if (!mapboxAccessToken || mapFailed) {
-    return (
-      <div className="space-y-3">
+  const markers: Marker[] = accessToken
+    ? groups.map((group) => ({
+        id: group.id,
+        label: `${group.label}, ${purchaseCount(group.purchases.length)}`,
+        position: group.position,
+        badge: group.purchases.length > 1 ? group.purchases.length : undefined,
+        popup: (
+          <LocationPurchases
+            group={group}
+            onSelectPurchase={onSelectPurchase}
+            inPopup
+          />
+        ),
+      }))
+    : [];
+
+  return (
+    <div className="space-y-3">
+      {!accessToken && (
         <p role="status" className="text-sm text-muted-foreground">
           The map is unavailable. You can still view purchase locations in the
           list.
         </p>
-        <ul
-          role="list"
-          aria-label="Purchase locations"
-          className="divide-y rounded-md border bg-card text-card-foreground"
-        >
-          {groups.map((group) => (
-            <li key={group.id}>
-              <LocationPurchases
-                group={group}
-                onSelectPurchase={onSelectPurchase}
-              />
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  }
-
-  const markers: Marker[] = groups.map((group) => ({
-    id: group.id,
-    label: `${group.label}, ${purchaseCount(group.purchases.length)}`,
-    position: group.position,
-    badge: group.purchases.length > 1 ? group.purchases.length : undefined,
-    popup: (
-      <LocationPurchases
-        group={group}
-        onSelectPurchase={onSelectPurchase}
-        inPopup
-      />
-    ),
-  }));
-
-  return (
-    <div className="relative h-64 overflow-hidden rounded-lg border sm:h-96">
-      <PurchaseMap
-        accessToken={mapboxAccessToken}
-        markers={markers}
-        loading={<MapLoading />}
-        onUnavailable={handleMapUnavailable}
-      />
+      )}
+      <details open={accessToken ? undefined : true}>
+        <summary className="w-fit cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          {purchaseLocationsLabel}
+        </summary>
+        <PurchaseLocationList
+          groups={groups}
+          onSelectPurchase={onSelectPurchase}
+        />
+      </details>
+      {accessToken && (
+        <div className="relative h-64 overflow-hidden rounded-lg border sm:h-96">
+          <PurchaseMap
+            accessToken={accessToken}
+            markers={markers}
+            loading={<MapLoading />}
+            onUnavailable={handleMapUnavailable}
+          />
+        </div>
+      )}
     </div>
   );
 }

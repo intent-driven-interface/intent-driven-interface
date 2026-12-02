@@ -6,7 +6,7 @@ Instead of sending people to a page full of controls, IDI opens a component buil
 
 Your app provides the components and controls what data it shares with the model. It can also let users reopen a component from chat history with its saved settings or pin those settings for quick access.
 
-**[Visit the project homepage](https://www.intent-driven-interface.dev)**
+**[Watch the scripted showcase](https://www.intent-driven-interface.dev/#how-it-works)** or **[try the live Future Bank demo](https://www.intent-driven-interface.dev/demo)** with fictional accounts and purchases.
 
 ---
 
@@ -149,7 +149,7 @@ Add `instructions` to give the assistant a voice or app-specific guidance. IDI a
 
 #### Save chat history with `onMessageUpdate`
 
-IDI calls `onMessageUpdate` before generating a reply to a new user message, after a successful assistant response, and when the browser reports a component opened directly, edited, or closed. Each call provides the complete message, including its ISO 8601 creation time at `message.metadata.timestamp`.
+Before calling the model, IDI calls `onMessageUpdate` for the last submitted message if it’s a complete user message. After a successful stream, it calls the callback for the complete assistant message. It also calls the callback for browser-reported component opens, edits, and closes, without running the model. Each call provides the complete message, including its ISO 8601 creation time at `message.metadata.timestamp`.
 
 Use the message ID to insert or update the record in your app’s storage, and preserve `message.metadata.timestamp` when restoring saved messages as `initialMessages`. For an ephemeral chat, omit the callback; IDI does not save messages itself.
 
@@ -289,12 +289,12 @@ Reopening adds a new instance at the end of the chat without asking the model. T
 
 ## Component lifecycle
 
-1. **Open.** Only the last part of the latest message can remain live. The model can open a component by ending its reply with a call to it, or your app can open one directly with `openComponent`. IDI hides open components while a reply is pending or streaming. Render the live view when `part.isLive` is `true` and its summary otherwise.
+1. **Open.** Only the last part of the latest message can remain live. The model can open a component by ending its reply with a call to it, or your app can open one directly with `openComponent`. IDI omits live views from the render parts while a reply is pending or streaming, or when their message still contains a streaming part. Render the live view when `part.isLive` is `true` and its summary otherwise.
 2. **Edit.** `setComponentInput` replaces the whole current input (`part.componentInput`) rather than merging fields. `part.componentInputInitial` keeps the original value. If the component defines an `outputSchema`, use `setComponentOutput` to edit the draft or `setComponentOutput(undefined)` to clear it. Both setters accept a value or an updater function; neither starts a model turn.
 3. **Close.** Call `closeComponent()` to use the draft as the final result, or pass a new result with `closeComponent({ setComponentOutput: output })`. If the server doesn’t acknowledge the update, the promise rejects, the component stays open with its draft intact, and no follow-up turn starts.
 4. **Show the summary.** Pass the current input and optional validated final output to `componentSummary`. If you define an `outputSummary`, render it alongside the component summary with the validated output fields as its props. `part.componentOutput` holds the draft while the component is open and the final output once it closes.
 
-An explicit `closeComponent()` normally starts another model turn after acknowledgment, unless it [returns to the component that opened it](docs/follow-up-components.md#open-a-component-from-another-component). Sending a new message or opening another component also closes the current view and finalizes its draft output, but doesn’t request a separate follow-up. In the model’s context, the tool call keeps the original input, and the result contains `output` (the final outcome or `null`) plus the complete `inputOverride` if the input was edited. To close without a model turn, call `closeComponent({ agentFollowUp: false })`. This does not prevent returning to the caller.
+An explicit `closeComponent()` normally starts another model turn after acknowledgment, unless it [returns to the component that opened it](docs/follow-up-components.md#open-a-component-from-another-component). Sending a new message or opening another component also closes the current view and finalizes its draft output, but doesn’t request a separate follow-up. In the model’s context, the tool call keeps the original input, and the result contains `output` (the final outcome or `null`) plus the complete `inputOverride` if the input was edited. A result that triggers a turn also carries its [close timestamp](docs/http-api.md#message-timestamps). To close without a model turn, call `closeComponent({ agentFollowUp: false })`. This does not prevent returning to the caller.
 
 ---
 

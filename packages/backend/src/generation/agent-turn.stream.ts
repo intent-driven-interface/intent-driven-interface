@@ -65,6 +65,7 @@ export async function streamAgentTurn(
 
   await beforeStream?.();
 
+  // Measure model latency only, excluding context fitting and the host's write.
   const requestLogger = getRequestLogger();
   let firstOutputMs: number | null = null;
   const startedAt = performance.now();

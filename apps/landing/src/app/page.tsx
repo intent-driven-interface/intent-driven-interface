@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import { WorkspaceDemo } from '../components/workspace-demo';
 import {
@@ -6,6 +7,48 @@ import {
   sections,
   sourceUrl,
 } from '../components/identity';
+
+import { homepageUrl } from './site';
+
+const name = 'Intent-Driven Interface';
+const title = `${name} — The right controls, at the right time.`;
+const description =
+  'Intent-Driven Interface (IDI) is an open-source framework for apps that respond to requests with UI components.';
+const heroImage = {
+  url: '/human-control-dial.webp',
+  width: 1400,
+  height: 1050,
+  alt: 'A human hand turns a black control dial against a rising sunflower-yellow sun.',
+};
+
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: homepageUrl },
+  openGraph: {
+    type: 'website',
+    url: homepageUrl,
+    title,
+    description,
+    images: [heroImage],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+    images: [heroImage],
+  },
+};
+
+const softwareSource = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name,
+  description,
+  url: homepageUrl,
+  codeRepository: sourceUrl,
+};
 
 const principles = [
   {
@@ -162,12 +205,12 @@ function Hero() {
       </div>
       <div className="border border-ink p-1.5 max-md:order-2 max-md:mt-6 max-md:-mr-5 max-md:border-r-0 max-md:bg-paper max-md:pr-0 max-md:shadow-poster-edge max-md:sm:-mr-10 md:mx-1">
         <Image
-          src="/human-control-dial.webp"
-          alt="A human hand turns a black control dial against a rising sunflower-yellow sun."
-          width={1400}
-          height={1050}
+          src={heroImage.url}
+          sizes="(min-width: 86rem) 36rem, (min-width: 64rem) calc(50vw - 7rem), (min-width: 48rem) calc(50vw - 5rem), (min-width: 40rem) calc(100vw - 3rem), calc(100vw - 1.75rem)"
+          alt={heroImage.alt}
+          width={heroImage.width}
+          height={heroImage.height}
           preload
-          unoptimized
           className="aspect-4/3 w-full object-cover md:aspect-square xl:aspect-6/5"
         />
       </div>
@@ -283,7 +326,7 @@ function Developers() {
                 role="region"
                 aria-label={filename}
                 tabIndex={0}
-                className="overflow-x-auto p-4 font-mono text-xs leading-5 focus-visible:-outline-offset-4 sm:p-5"
+                className="overflow-x-auto p-4 font-mono text-xs leading-5 [--focus-ring-offset:-4px] sm:p-5"
               >
                 <code>{code}</code>
               </pre>
@@ -298,6 +341,12 @@ function Developers() {
 export default function LandingPage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(softwareSource).replace(/</g, '\\u003c'),
+        }}
+      />
       <a
         href={`#${mainContentId}`}
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-paper focus:p-3"

@@ -201,7 +201,12 @@ function MapPin({
       .setLngLat([longitude, latitude])
       .setDOMContent(popupElement)
       .addTo(map);
-    const handleClose = () => onClose(id);
+    const handleClose = () => {
+      onClose(id);
+      if (document.activeElement === document.body) {
+        buttonRef.current?.focus({ preventScroll: true });
+      }
+    };
     mapPopup.on('close', handleClose);
     return () => {
       mapPopup.off('close', handleClose);
@@ -215,6 +220,13 @@ function MapPin({
     buttonRef.current?.focus({ preventScroll: true });
   }
 
+  function handleEscape(event: React.KeyboardEvent) {
+    if (!open || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeAndRestoreFocus();
+  }
+
   return (
     <>
       {createPortal(
@@ -225,6 +237,7 @@ function MapPin({
           aria-label={label}
           aria-expanded={open}
           aria-controls={open ? popupId : undefined}
+          onKeyDown={handleEscape}
           className="size-8 cursor-pointer rounded-full border-2 border-background text-xs tabular-nums shadow-sm aria-expanded:bg-chart-1"
           onClick={(event) => {
             // Don't let this click reach Mapbox's close-on-map-click handler.
@@ -249,13 +262,7 @@ function MapPin({
             role="group"
             aria-label={label}
             className="relative max-h-26 min-w-0 overflow-y-auto overscroll-contain text-sm sm:max-h-40"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.preventDefault();
-                event.stopPropagation();
-                closeAndRestoreFocus();
-              }
-            }}
+            onKeyDown={handleEscape}
           >
             <Button
               type="button"

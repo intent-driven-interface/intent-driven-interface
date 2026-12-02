@@ -2,7 +2,13 @@ import {
   defineComponent,
   type ComponentInputOf,
 } from '@intent-driven-interface/frontend';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   CHECKING_ACCOUNT_ID,
@@ -20,6 +26,10 @@ import { transferSchema, type TransferOutcome } from './transfer.schema';
 type TransferInput = ComponentInputOf<typeof transferSchema>;
 type TransferDetails = Omit<TransferRequest, 'confirmed'>;
 type TransferReceipt = Extract<TransferOutcome, { status: 'confirmed' }>;
+type TransferRejection = Extract<TransferResult, { ok: false }>['reason'];
+type TransferPreview =
+  | { reason: TransferRejection; details?: never; balances?: never }
+  | { reason?: never; details: TransferDetails; balances: BankAccount[] };
 
 const accountNames = {
   [CHECKING_ACCOUNT_ID]: 'Checking',
@@ -37,7 +47,7 @@ const transferErrors = {
   'balance-overflow':
     'That amount exceeds the destination account’s balance limit.',
   'confirmation-required': 'Review and confirm the transfer again.',
-} satisfies Record<Extract<TransferResult, { ok: false }>['reason'], string>;
+} satisfies Record<TransferRejection, string>;
 const fieldClassName =
   'w-full min-w-0 appearance-none rounded-md border border-muted-foreground bg-background px-3 py-2 pr-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const actionsClassName = 'flex flex-wrap justify-end gap-2';
@@ -56,21 +66,21 @@ function parsePositiveCents(value: string): number | null {
 function previewTransfer(
   accounts: readonly BankAccount[],
   { fromAccountId, toAccountId, amountCents }: TransferInput
-) {
+): TransferPreview {
   const source = accounts.find(({ id }) => id === fromAccountId);
   const destination = accounts.find(({ id }) => id === toAccountId);
   if (!source || !destination || source.id === destination.id) {
-    return { error: transferErrors['invalid-accounts'] };
+    return { reason: 'invalid-accounts' };
   }
   if (amountCents === null) {
-    return { error: transferErrors['invalid-amount'] };
+    return { reason: 'invalid-amount' };
   }
   if (amountCents > source.balanceCents) {
-    return { error: transferErrors['insufficient-funds'] };
+    return { reason: 'insufficient-funds' };
   }
   const destinationBalance = destination.balanceCents + amountCents;
   if (!Number.isSafeInteger(destinationBalance)) {
-    return { error: transferErrors['balance-overflow'] };
+    return { reason: 'balance-overflow' };
   }
   return {
     details: {
@@ -90,15 +100,12 @@ function previewTransfer(
   };
 }
 
-function focusHeading(heading: HTMLHeadingElement | null) {
-  heading?.focus();
-}
-
 function renderAccountSelect(
   label: string,
   value: AccountId | null,
   accounts: readonly BankAccount[],
-  onChange: (value: AccountId | null) => void
+  onChange: (value: AccountId | null) => void,
+  errorId?: string
 ) {
   return (
     <label className="block min-w-0 space-y-1">
@@ -106,10 +113,12 @@ function renderAccountSelect(
       <span className="relative block">
         <select
           value={value ?? ''}
-        onChange={(event) => {
-          const selected = event.currentTarget.value;
-          onChange(accounts.find(({ id }) => id === selected)?.id ?? null);
-        }}
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={errorId}
+          onChange={(event) => {
+            const selected = event.currentTarget.value;
+            onChange(accounts.find(({ id }) => id === selected)?.id ?? null);
+          }}
           className={fieldClassName}
         >
           <option value="">Select an account</option>
@@ -154,8 +163,7 @@ export const transfer = defineComponent<typeof transferSchema>({
     );
   },
   outputSummary: function TransferOutputSummary(output) {
-    if (output.status === 'cancelled')
-      return <span>Transfer cancelled</span>;
+    if (output.status === 'cancelled') return <span>Transfer cancelled</span>;
     return (
       <span>
         {transferComplete} · {formatTransferSummary(output)}
@@ -171,6 +179,8 @@ export const transfer = defineComponent<typeof transferSchema>({
   }) {
     const { accounts, confirmTransfer } = useBank();
     const headingId = useId();
+    const errorId = useId();
+    const headingRef = useRef<HTMLHeadingElement>(null);
     const { fromAccountId, toAccountId, amountCents } = componentInput;
     const [amountDraft, setAmountDraft] = useState<string>();
     const amount =
@@ -184,7 +194,9 @@ export const transfer = defineComponent<typeof transferSchema>({
     const committedReceipt = useRef<TransferReceipt>(undefined);
     const closing = useRef(false);
     const [pending, setPending] = useState(false);
-    const [error, setError] = useState<string>();
+    const [error, setError] = useState<
+      { reason: TransferRejection } | { message: string }
+    >();
     const receipt =
       localReceipt ??
       (componentOutput?.status === 'confirmed' ? componentOutput : undefined);
@@ -192,6 +204,28 @@ export const transfer = defineComponent<typeof transferSchema>({
       accounts,
       reviewedTransfer ?? componentInput
     );
+
+    const phase = receipt ? 'receipt' : reviewedTransfer ? 'review' : 'edit';
+    const previousPhase = useRef(phase);
+    useLayoutEffect(() => {
+      if (previousPhase.current === phase) return;
+      previousPhase.current = phase;
+      headingRef.current?.focus();
+    }, [phase]);
+
+    const rejection = error && 'reason' in error ? error.reason : undefined;
+    const errorMessage =
+      error &&
+      ('message' in error ? error.message : transferErrors[error.reason]);
+    const sameAccount = fromAccountId === toAccountId;
+    const fromInvalid =
+      rejection === 'invalid-accounts' && (!fromAccountId || sameAccount);
+    const toInvalid =
+      rejection === 'invalid-accounts' && (!toAccountId || sameAccount);
+    const amountInvalid =
+      rejection === 'invalid-amount' ||
+      rejection === 'insufficient-funds' ||
+      rejection === 'balance-overflow';
 
     function updateInput(changes: Partial<TransferInput>) {
       setError(undefined);
@@ -207,8 +241,12 @@ export const transfer = defineComponent<typeof transferSchema>({
         reviewedTransfer
       )
         return;
-      setError(preview.error);
-      if (preview.details) setReviewedTransfer(preview.details);
+      if (preview.reason) {
+        setError({ reason: preview.reason });
+      } else {
+        setError(undefined);
+        setReviewedTransfer(preview.details);
+      }
     }
 
     function confirm() {
@@ -222,11 +260,11 @@ export const transfer = defineComponent<typeof transferSchema>({
       setError(undefined);
       const result = confirmTransfer({ ...reviewedTransfer, confirmed: true });
       if (!result.ok) {
-        setError(transferErrors[result.reason]);
+        setError({ reason: result.reason });
         return;
       }
 
-      // Record the successful transfer before any render or chat sync can run.
+      // Keep the receipt even if chat sync fails; retrying must not move funds again.
       const output: TransferReceipt = {
         ...reviewedTransfer,
         status: 'confirmed',
@@ -236,7 +274,7 @@ export const transfer = defineComponent<typeof transferSchema>({
       try {
         setComponentOutput(output);
       } catch {
-        setError(receiptSaveError);
+        setError({ message: receiptSaveError });
       }
     }
 
@@ -253,11 +291,12 @@ export const transfer = defineComponent<typeof transferSchema>({
           agentFollowUp: false,
         });
       } catch {
-        setError(
-          output.status === 'confirmed'
-            ? receiptSaveError
-            : 'Could not close the transfer. Select Cancel to try again.'
-        );
+        setError({
+          message:
+            output.status === 'confirmed'
+              ? receiptSaveError
+              : 'Could not close the transfer. Select Cancel to try again.',
+        });
       } finally {
         closing.current = false;
         setPending(false);
@@ -269,7 +308,7 @@ export const transfer = defineComponent<typeof transferSchema>({
         type="button"
         size="sm"
         variant="outline"
-        disabled={pending}
+        aria-disabled={pending}
         onClick={() => void finish()}
       >
         Cancel
@@ -284,10 +323,9 @@ export const transfer = defineComponent<typeof transferSchema>({
       >
         <h3
           id={headingId}
-          key={receipt ? 'receipt' : reviewedTransfer ? 'review' : 'edit'}
-          ref={focusHeading}
+          ref={headingRef}
           tabIndex={-1}
-          className="text-sm font-semibold"
+          className="text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {receipt
             ? transferComplete
@@ -303,7 +341,7 @@ export const transfer = defineComponent<typeof transferSchema>({
               <Button
                 type="button"
                 size="sm"
-                disabled={pending}
+                aria-disabled={pending}
                 onClick={() => void finish()}
               >
                 Done
@@ -326,13 +364,15 @@ export const transfer = defineComponent<typeof transferSchema>({
                   'From',
                   fromAccountId,
                   accounts,
-                  (fromAccountId) => updateInput({ fromAccountId })
+                  (fromAccountId) => updateInput({ fromAccountId }),
+                  fromInvalid ? errorId : undefined
                 )}
                 {renderAccountSelect(
                   'To',
                   toAccountId,
                   accounts,
-                  (toAccountId) => updateInput({ toAccountId })
+                  (toAccountId) => updateInput({ toAccountId }),
+                  toInvalid ? errorId : undefined
                 )}
                 <label className="block min-w-0 space-y-1 sm:col-span-2">
                   <span className="text-xs font-medium text-muted-foreground">
@@ -342,21 +382,21 @@ export const transfer = defineComponent<typeof transferSchema>({
                     type="text"
                     inputMode="decimal"
                     value={amount}
+                    aria-invalid={amountInvalid ? true : undefined}
+                    aria-describedby={amountInvalid ? errorId : undefined}
                     onChange={(event) => {
                       const draft = event.currentTarget.value;
+                      const nextAmountCents = parsePositiveCents(draft);
                       setAmountDraft(draft);
-                      updateInput({ amountCents: parsePositiveCents(draft) });
+                      if (nextAmountCents === amountCents) setError(undefined);
+                      else updateInput({ amountCents: nextAmountCents });
                     }}
                     className={fieldClassName}
                   />
                 </label>
               </fieldset>
             )}
-            <div
-              aria-live="polite"
-              aria-atomic="true"
-              className="space-y-1 rounded-md border bg-background p-3"
-            >
+            <div className="space-y-1 rounded-md border bg-background p-3">
               <p className="text-xs font-medium text-muted-foreground">
                 {preview.balances
                   ? 'Balances after transfer'
@@ -411,8 +451,12 @@ export const transfer = defineComponent<typeof transferSchema>({
             </div>
           </form>
         )}
-        <p role="alert" className="text-sm text-destructive empty:m-0">
-          {error}
+        <p
+          id={errorId}
+          role="alert"
+          className="text-sm text-destructive empty:m-0"
+        >
+          {errorMessage}
         </p>
       </section>
     );

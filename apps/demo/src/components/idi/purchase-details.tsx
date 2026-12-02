@@ -14,10 +14,6 @@ const postedDateFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-function focusHeading(heading: HTMLHeadingElement | null) {
-  if (heading && document.activeElement === document.body) heading.focus();
-}
-
 export const purchaseDetails = defineComponent<typeof purchaseDetailsSchema>({
   component: function PurchaseDetails({
     componentInput: { purchaseId },
@@ -51,9 +47,8 @@ export const purchaseDetails = defineComponent<typeof purchaseDetailsSchema>({
       >
         <h3
           id={titleId}
-          ref={focusHeading}
           tabIndex={-1}
-          className="font-semibold"
+          className="font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {detailsTitle}
         </h3>

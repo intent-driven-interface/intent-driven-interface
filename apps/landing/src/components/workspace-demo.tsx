@@ -200,7 +200,10 @@ const WorkspaceDemoSize = memo(function WorkspaceDemoSize() {
   );
 });
 
+/** Plays a scripted conversation and pinning sequence without a live backend. */
 export function WorkspaceDemo() {
+  const playbackButton = useRef<HTMLButtonElement>(null);
+  const conversation = useRef<HTMLOListElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const bookingsCard = useRef<HTMLDivElement>(null);
   const pinnedCard = useRef<HTMLDivElement>(null);
@@ -210,7 +213,7 @@ export function WorkspaceDemo() {
   const [pinPhase, setPinPhase] = useState<PinPhase>('settled');
   const [characters, setCharacters] = useState(0);
   const [autoPlay, setAutoPlay] = useState(true);
-  const [motionAllowed, setMotionAllowed] = useState(false);
+  const [motionAllowed, setMotionAllowed] = useState<boolean | null>(null);
   const [inView, setInView] = useState(false);
   const [pinHasFocus, setPinHasFocus] = useState(false);
   const [pinRequested, setPinRequested] = useState(false);
@@ -221,6 +224,13 @@ export function WorkspaceDemo() {
   const compactCalendar = step >= stages.collapsingCalendar;
   const showCampaign = step >= stages.campaign;
   const playing = step < stages.complete;
+  // Let CSS honor reduced motion before the browser preference is available to React.
+  const playbackDisplay =
+    motionAllowed === null
+      ? 'invisible inline-flex motion-reduce:hidden'
+      : motionAllowed
+        ? 'inline-flex'
+        : 'hidden';
 
   const statusMessage =
     pinRequested && pinPhase === 'settled' && playing
@@ -245,12 +255,16 @@ export function WorkspaceDemo() {
     setMotionAllowed(!motionPreference.matches);
 
     function updateMotionPreference({ matches }: MediaQueryListEvent) {
-      setMotionAllowed(!matches);
       if (matches) {
+        // Move focus before hiding the playback control to avoid losing the keyboard position.
+        if (document.activeElement === playbackButton.current) {
+          conversation.current?.focus();
+        }
         setInView(false);
         setStep(stages.preview);
         setPinPhase('settled');
       }
+      setMotionAllowed(!matches);
     }
 
     motionPreference.addEventListener('change', updateMotionPreference);
@@ -409,9 +423,10 @@ export function WorkspaceDemo() {
       </h2>
       <div className="mx-auto mb-3 flex max-w-3xl justify-end">
         <button
+          ref={playbackButton}
           type="button"
           onClick={togglePlayback}
-          className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border border-paper-muted px-3 text-sm font-medium text-paper [--focus-ring:var(--color-paper)] transition-colors hover:border-paper motion-reduce:hidden ${motionAllowed ? '' : 'invisible'}`}
+          className={`${playbackDisplay} min-h-8 items-center gap-1.5 rounded-full border border-paper-muted px-3 text-sm font-medium text-paper [--focus-ring:var(--color-paper)] transition-colors hover:border-paper`}
         >
           <svg
             aria-hidden="true"
@@ -435,7 +450,7 @@ export function WorkspaceDemo() {
               )}
             </g>
           </svg>
-          {playing ? 'Stop' : 'Replay'}
+          {playing ? 'Stop' : 'Replay'} <span className="sr-only"> demo</span>
         </button>
       </div>
       <div role="status" className="sr-only">{statusMessage}</div>
@@ -466,9 +481,11 @@ export function WorkspaceDemo() {
           </aside>
 
           <ol
+            ref={conversation}
             role="list"
             aria-label="Conversation"
-            className={`min-w-0 ${threadSpacing}`}
+            tabIndex={-1}
+            className={`min-w-0 focus-visible:[--focus-ring-offset:-4px] ${threadSpacing}`}
           >
             <li>
               <RequestMessage

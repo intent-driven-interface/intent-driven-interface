@@ -220,17 +220,14 @@ test('continues the assistant with bounded, timestamped context and projects fin
         role,
         content.map(({ text }) => text).join(''),
       ]),
-    [...olderMessages.slice(2), user].map(({ role, metadata, parts }) => [
+    [...olderMessages.slice(2), user].map(({ role, parts }) => [
       role,
-      `[${metadata.timestamp}]\n${parts[0].text}`,
+      parts[0].text,
     ])
   );
   const assistantContext = dialogue.at(-1);
   assert.equal(assistantContext.role, 'assistant');
-  assert.equal(
-    assistantContext.content[0].text,
-    `[${previousAssistant.metadata.timestamp}]\n`
-  );
+  assert.equal(assistantContext.content[0].text, 'Pick a week.');
   const call = assistantContext.content.find(
     ({ type }) => type === 'tool-call'
   );
@@ -246,7 +243,11 @@ test('continues the assistant with bounded, timestamped context and projects fin
   assert.equal(result.toolCallId, toolCallId);
   assert.deepEqual(result.output, {
     type: 'json',
-    value: { inputOverride, output },
+    value: {
+          closedAt: previousAssistant.parts.at(-1).toolMetadata.closedAt,
+          inputOverride,
+          output,
+        },
   });
 });
 

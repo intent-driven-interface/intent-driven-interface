@@ -1,12 +1,12 @@
 # HTTP API
 
-[`useIDI`](../README.md#4-connect-and-render-the-conversation) sends both POST shapes to `backend.url` with `backend.requestHeaders` if configured. Pass the incoming `Request` directly to [`agent.handleChatRequest(request, { onMessageUpdate })`](../README.md#2-create-a-server-endpoint) and return its `Response`. The agent reads and validates the body; your route does not need to parse JSON or catch errors.
+[`useIDI`](../README.md#4-connect-and-render-the-conversation) sends both POST shapes to `backend.url` with `backend.requestHeaders` if configured. Pass the incoming `Request` directly to [`agent.handleChatRequest`](../README.md#2-create-a-server-endpoint) and return its `Response`. Pass `{ onMessageUpdate }` as the second argument if your app saves messages. The agent reads and validates the body; your route does not need to parse JSON or catch errors from the agent.
 
 ## Generate a reply
 
-Send `{ messages }` to start a model turn. A successful response is a `200 OK` stream, not a single JSON message. The assistant can reply with text, open a component, or do both.
+Send `{ messages }` to start a model turn. A successful response is a `200 OK` stream, not a single JSON message. The assistant can reply with text, open a component, or do both. IDI passes the incoming request’s abort signal to the model stream.
 
-`messages` is a non-empty list of conversation messages. It carries the new user message or a finalized component result, along with recent conversation context. IDI trims only the request context, not the UI or stored chat history.
+`messages` is a non-empty list of conversation messages. It carries the new user message or a finalized component result, along with recent conversation context. Generation requests reject `file` parts anywhere in `messages`. IDI trims only the request context, not the UI or stored chat history.
 
 For app-specific generation checks, configure `beforeGenerate({ messages })` on the agent. It runs after validation and before any message is saved or the model is called. To reject the request, throw `new IDIRequestError(status, publicMessage)` from `@intent-driven-interface/backend`; IDI returns `{ "error": publicMessage }` with that HTTP status. Component updates skip this hook, so authorize access to the chat in your route for both POST shapes.
 
@@ -28,7 +28,7 @@ Both POST shapes are limited to **256 KiB (262,144 bytes)** of UTF-8 JSON, inclu
 
 ## Message timestamps
 
-Every message carries its ISO 8601 creation time at `message.metadata.timestamp`.
+Every message carries its creation time at `message.metadata.timestamp` as an ISO 8601 datetime with `Z` or a numeric UTC offset. A closed component records a separate timestamp in the same format at `part.toolMetadata.closedAt`.
 
 Generation request:
 
@@ -62,13 +62,13 @@ Component update request (the user changes the week in an open selector):
 }
 ```
 
-Preserve the original creation time when saving updates. IDI includes user and assistant timestamps in the model’s context so it can interpret phrases like “next week.”
+The browser timestamps user messages, client-side component opens, and component closes. The server timestamps new assistant replies when they start. Preserve the original message creation time when saving updates or continuing an assistant message.
 
-The browser timestamps user messages and assistant messages created by client-side component opens. The server timestamps new assistant replies when they start. Continuing an existing assistant message keeps its original timestamp.
+Only the event that starts the turn contributes a timestamp to the model’s context, so it can interpret phrases like “next week.” If the last message is from the user, IDI prefixes it with `(sent at: <timestamp>):`. If the last message is from the assistant and ends with a finalized component result, IDI includes that result’s `closedAt` when present. Earlier messages and results do not contribute timestamps.
 
 ## HTTP Error codes
 
-- **`400 Bad Request`** — IDI couldn’t read the body as `{ messages }` to [generate a reply](#generate-a-reply) or `{ message }` to [save a component change](#save-a-component-change). For example, a generation request with `messages: []` is invalid. The response is `{ "error": "Invalid payload" }`.
+- **`400 Bad Request`** — IDI couldn’t read the body as `{ messages }` to [generate a reply](#generate-a-reply) or `{ message }` to [save a component change](#save-a-component-change). For example, generation requests with `messages: []` or file parts are invalid. The response is `{ "error": "Invalid payload" }`.
 - **`413 Content Too Large`** — The POST body exceeds 256 KiB, or the current exchange cannot fit the generation limits. No model call is made.
 - **`500 Internal Server Error`** — Your app’s `onMessageUpdate` callback failed while saving a new user message before the reply starts or while saving a component change. For example, this happens if the callback returns a database write that fails. The response is `{ "error": "Message update failed" }`. Other unexpected failures before streaming return `{ "error": "Chat request failed" }`.
 

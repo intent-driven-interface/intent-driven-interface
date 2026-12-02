@@ -3,10 +3,11 @@ import { convertToModelMessages } from 'ai';
 import { type IDIChatMessage, uiToolMetadataSchema } from '../api-contracts.js';
 
 /**
- * Only the event triggering this turn carries its timestamp into the prompt.
- * Tool-call arguments retain the original input. Tool results expose the optional
- * full input override alongside the final outcome; UI metadata alone is invisible to the model.
- * The projection never modifies stored messages or component output schemas.
+ * Projects one exchange without changing stored messages or component output schemas.
+ * Tool calls keep their original arguments; results carry the final outcome and any full input override.
+ * @param messages Messages in the exchange, in conversation order.
+ * @param isCurrentExchange If true, include the send time when the last message is from the user,
+ * or the close time when the last message is from the assistant and ends with a finalized tool result.
  */
 export const convertIDIChatMessagesToModelMessages = (
   messages: IDIChatMessage[],

@@ -90,7 +90,7 @@ function renderPinButton(part: {
 
 ### Show and reopen pins
 
-To reopen a pin, narrow the stored ID to a supported component and validate its input before calling `openComponent` from `useIDI`. This opens a new instance in the chat without calling the model. This example uses the `expenses` component from the setup guide; use one branch per supported ID to keep each summary paired with its input type.
+To reopen a pin, narrow the stored ID to a supported component, check that it still allows standalone opening, and validate its saved input. Then call `openComponent` from `useIDI` to open a new instance without calling the model. This example uses the `expenses` component from the setup guide; use one branch per supported ID to keep each summary paired with its input type.
 
 ```tsx
 import { getComponentInputSchema } from '@intent-driven-interface/backend/component-schemas';
@@ -101,7 +101,11 @@ const pinsList = (
   <ul>
     {pins.map(({ id, componentId, input }) => {
       if (componentId !== 'expenses') return null;
-      const savedInput = getComponentInputSchema(componentSchemas[componentId]).safeParse(input);
+      const componentSchema = componentSchemas[componentId];
+      if ('disableStandaloneOpen' in componentSchema && componentSchema.disableStandaloneOpen) {
+        return null;
+      }
+      const savedInput = getComponentInputSchema(componentSchema).safeParse(input);
       if (!savedInput.success) {
         console.error(`Saved input is invalid for ${componentId}.`);
         return null;

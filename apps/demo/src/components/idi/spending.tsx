@@ -29,10 +29,6 @@ const postedDateFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-function focusHeading(heading: HTMLHeadingElement | null) {
-  if (heading && document.activeElement === document.body) heading.focus();
-}
-
 export const spending = defineComponent<typeof spendingSchema>({
   component: function Spending({
     componentInput,
@@ -74,9 +70,8 @@ export const spending = defineComponent<typeof spendingSchema>({
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h3
             id={titleId}
-            ref={focusHeading}
             tabIndex={-1}
-            className="font-semibold"
+            className="font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {spendingTitle}
           </h3>

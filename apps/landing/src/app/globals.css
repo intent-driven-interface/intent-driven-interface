@@ -35,7 +35,7 @@ body {
 }
 :focus-visible {
   outline: 3px solid var(--focus-ring, var(--color-ink));
-  outline-offset: 4px;
+  outline-offset: var(--focus-ring-offset, 4px);
 }
 button,
 summary {

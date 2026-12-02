@@ -22,7 +22,7 @@ export const uiToolMetadataSchema = z.object({
   componentInputState: z.json().optional(),
   /** Draft output is cleared from metadata on close; the final result lives in the tool output. */
   componentOutputState: z.json().optional(),
-  /** Lifecycle end time, also used to display finalized output. */
+  /** ISO 8601 close time; also marks the component output as final. */
   closedAt: timestampSchema.optional(),
   agentFollowUp: z.boolean().optional(),
   /** Persisted caller snapshot used to resume a client-opened follow-up view. */
@@ -117,6 +117,7 @@ const generationRequestSchema = z.strictObject({
     ),
 });
 
+/** A non-empty conversation snapshot with no file parts. */
 export type IDIGenerationRequest = z.infer<typeof generationRequestSchema>;
 
 // Only component changes originate outside a model turn. Reuse the same SDK

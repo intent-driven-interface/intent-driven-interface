@@ -108,7 +108,7 @@ const convertToolPartToRenderPart = <
   };
 };
 
-/** Binds component actions without executing them during conversion. */
+/** Builds render parts, omitting live views whose full message cannot be published yet. */
 export const convertIDIChatMessagesToRenderMessages = <
   Schemas extends ComponentSchemas,
 >(
@@ -120,6 +120,7 @@ export const convertIDIChatMessagesToRenderMessages = <
 ): IDIRenderMessage<Schemas>[] =>
   messages.map((message) => {
     const { id, role, metadata } = message;
+    // Actions publish the whole message, even when only one tool part changes.
     const hideLive = hideOpenComponents || !canMutateComponentMessage(message);
     const parts = message.parts.flatMap(
       (part): IDIRenderMessage<Schemas>['parts'] => {

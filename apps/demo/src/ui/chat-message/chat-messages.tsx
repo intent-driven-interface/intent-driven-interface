@@ -1,4 +1,10 @@
-import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react';
+import {
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type Ref,
+} from 'react';
 import type {
   OpenComponent,
   IDIRenderMessage,
@@ -38,19 +44,27 @@ export function ChatMessages({
   pinComponent: PinDemoComponent;
   pinnedIds: ReadonlySet<string>;
 }) {
+  const headingId = useId();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const latestCardRef = useRef<HTMLDivElement>(null);
   const followLatestRef = useRef(true);
   const reopenRequestRef = useRef<ComponentReopenRequest | null>(null);
+  const promptOriginRef = useRef<Element | null>(null);
+  const handledCardRef = useRef<HTMLDivElement | null>(null);
 
   const lastMessage = messages.at(-1);
   const lastMessageId = lastMessage?.id;
   const latestCard = lastMessage?.parts.find(
-    (part) => part.type === 'render-component' && part.isLive
+    (part) =>
+      part.type === 'render-component' &&
+      part.isLive &&
+      part.toolState !== 'input-streaming'
   );
   const latestComponentId =
-    latestCard?.type === 'render-component' ? latestCard.componentId : undefined;
+    latestCard?.type === 'render-component'
+      ? latestCard.componentId
+      : undefined;
   const responseAvailable =
     !generationFailed &&
     messages.length > 1 &&
@@ -64,9 +78,13 @@ export function ChatMessages({
     (): ChatMessagesHandle => ({
       followLatest() {
         followLatestRef.current = true;
+        promptOriginRef.current = document.activeElement;
       },
       focusOnReopen(componentId) {
-        reopenRequestRef.current = { componentId, previousMessageId: lastMessageId };
+        reopenRequestRef.current = {
+          componentId,
+          previousMessageId: lastMessageId,
+        };
       },
     }),
     [lastMessageId]
@@ -89,28 +107,47 @@ export function ChatMessages({
   }, []);
 
   useLayoutEffect(() => {
+    if (agentAnswerInProgress) return;
     const request = reopenRequestRef.current;
-    if (!request || request.previousMessageId === lastMessageId) return;
-    reopenRequestRef.current = null;
+    const isReopen =
+      request &&
+      request.previousMessageId !== lastMessageId &&
+      request.componentId === latestComponentId;
+    if (request && request.previousMessageId !== lastMessageId) {
+      reopenRequestRef.current = null;
+    }
+
     const card = latestCardRef.current;
     const container = scrollContainerRef.current;
-    if (request.componentId !== latestComponentId || !card || !container) return;
+    const promptOrigin = promptOriginRef.current;
+    promptOriginRef.current = null;
+    if (handledCardRef.current === card) return;
+    handledCardRef.current = card;
+    if (!card || !container) return;
 
-    // A tall card's default focus scroll could land in the middle of the form.
+    const activeElement = document.activeElement;
+    const focusLost = activeElement === document.body;
+    if (!isReopen && !focusLost && activeElement !== promptOrigin) return;
+
+    // Start at the top even when the new card is taller than the transcript.
     followLatestRef.current = false;
-    card.focus({ preventScroll: true });
+    const heading = card.querySelector<HTMLElement>('h3');
+    (heading ?? card).focus({ preventScroll: true });
     container.scrollTop +=
-      card.getBoundingClientRect().top - container.getBoundingClientRect().top - 8;
-  }, [lastMessageId, latestComponentId]);
+      card.getBoundingClientRect().top -
+      container.getBoundingClientRect().top -
+      8;
+  }, [agentAnswerInProgress, lastMessageId, latestComponentId]);
 
   return (
     <div
       ref={scrollContainerRef}
       role="region"
-      aria-label="Messages"
+      aria-labelledby={headingId}
       tabIndex={0}
       onFocus={(event) => {
-        if (event.target !== event.currentTarget) followLatestRef.current = false;
+        if (event.target !== event.currentTarget)
+          followLatestRef.current = false;
       }}
       onScroll={(event) => {
         const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
@@ -118,6 +155,9 @@ export function ChatMessages({
       }}
       className="h-full overflow-y-auto px-4 py-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6 sm:py-8"
     >
+      <h2 id={headingId} className="sr-only">
+        Messages
+      </h2>
       <p role="status" className="sr-only">
         {agentAnswerInProgress
           ? 'Assistant is responding…'
@@ -147,6 +187,7 @@ export function ChatMessages({
                   timestamp={message.metadata.timestamp}
                   renderComponentPart={part}
                   liveCardRef={part === latestCard ? latestCardRef : undefined}
+                  restoreSummaryFocus={!latestCard}
                   openComponent={openComponent}
                   pinComponent={pinComponent}
                   pinnedIds={pinnedIds}

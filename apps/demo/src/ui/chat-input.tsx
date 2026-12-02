@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, type KeyboardEvent } from 'react';
+import { useState, useRef, type KeyboardEvent } from 'react';
 import { Button } from '@/ui/button';
 
 const suggestedRequests = [
@@ -25,16 +25,6 @@ export function ChatInput({
   const [isSending, setIsSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isBusy = disabled || isSending;
-
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${Math.min(
-        textareaRef.current.scrollHeight,
-        120
-      )}px`;
-    }
-  }, [input]);
 
   async function sendRequest(text: string, source: 'composer' | 'suggestion') {
     const request = text.trim();
@@ -115,7 +105,7 @@ export function ChatInput({
             onKeyDown={handleKeyDown}
             aria-label={composerPrompt}
             placeholder={composerPrompt}
-            className="min-h-9 min-w-0 flex-1 resize-none bg-transparent py-2 pl-2 text-base leading-5 text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-sm"
+            className="field-sizing-content max-h-30 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-2 pl-2 text-base leading-5 text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-sm"
             rows={1}
             enterKeyHint="send"
             maxLength={2_000}
@@ -124,9 +114,7 @@ export function ChatInput({
 
           <Button
             type="submit"
-            onClick={(event) => {
-              if (event.detail === 0) textareaRef.current?.focus();
-            }}
+            onClick={() => textareaRef.current?.focus()}
             disabled={!input.trim() || isBusy}
           >
             Send

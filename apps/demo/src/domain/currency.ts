@@ -22,7 +22,7 @@ export function formatCurrency(amountCents: number): string {
 /** Parses a plain, non-negative USD decimal (such as `12.50`), or returns null. */
 export function parseDollarsToCents(value: string): number | null {
   const text = value.trim();
-  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null;
+  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(text)) return null;
 
   const [dollars, fraction = ''] = text.split('.');
   const cents = Number(dollars + fraction.padEnd(2, '0'));

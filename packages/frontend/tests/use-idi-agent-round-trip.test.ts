@@ -204,7 +204,11 @@ it('streams a component from IDIAgent, sends its final result back to the model,
             toolName: componentId,
             output: {
               type: 'json',
-              value: { inputOverride: editedInput, output: finalOutput },
+              value: {
+                              closedAt: expect.any(String),
+                              inputOverride: editedInput,
+                              output: finalOutput,
+                            },
             },
           }),
         ]),

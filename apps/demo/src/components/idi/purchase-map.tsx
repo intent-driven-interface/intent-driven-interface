@@ -43,7 +43,11 @@ export const purchaseMap = defineComponent<typeof purchaseMapSchema>({
         className="min-w-0 space-y-4 rounded-lg border bg-card p-4 text-card-foreground"
       >
         <header className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id={titleId} className="font-semibold">
+          <h3
+            id={titleId}
+            tabIndex={-1}
+            className="font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
             {mapTitle}
           </h3>
           <Button

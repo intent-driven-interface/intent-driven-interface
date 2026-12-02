@@ -83,7 +83,7 @@ export class IDIAgent {
 
   /**
    * Reads and validates the incoming POST, then streams a reply or acknowledges a component update.
-   * Failures before streaming are returned as JSON error responses.
+   * Passes the request's abort signal to generation. Failures before streaming return JSON errors.
    */
   public async handleChatRequest(
     request: Request,

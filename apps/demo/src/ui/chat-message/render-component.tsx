@@ -19,6 +19,7 @@ export function RenderComponent({
   timestamp,
   renderComponentPart,
   liveCardRef,
+  restoreSummaryFocus,
   openComponent,
   pinComponent,
   pinnedIds,
@@ -27,6 +28,7 @@ export function RenderComponent({
   timestamp: string;
   renderComponentPart: DemoComponentPart;
   liveCardRef?: Ref<HTMLDivElement>;
+  restoreSummaryFocus: boolean;
   openComponent: OpenComponent<typeof componentSchemas>;
   pinComponent: PinDemoComponent;
   pinnedIds: ReadonlySet<string>;
@@ -103,10 +105,18 @@ export function RenderComponent({
         )}
       </div>
       {!isLive ? (
-        <div className="relative w-fit max-w-full rounded-lg border border-border bg-card p-4 text-sm">
+        <div
+          ref={
+            restoreSummaryFocus && !canOpenStandalone
+              ? restoreActionFocus
+              : undefined
+          }
+          tabIndex={canOpenStandalone ? undefined : -1}
+          className="relative w-fit max-w-full rounded-lg border border-border bg-card p-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           {canOpenStandalone ? (
             <button
-              ref={restoreActionFocus}
+              ref={restoreSummaryFocus ? restoreActionFocus : undefined}
               type="button"
               aria-disabled={disabled}
               onClick={() => {
@@ -121,11 +131,7 @@ export function RenderComponent({
             summary
           )}
           {OutputSummary && output?.success && output.data !== undefined && (
-            <div
-              ref={canOpenStandalone ? undefined : restoreActionFocus}
-              tabIndex={canOpenStandalone ? undefined : -1}
-              className="mt-2 text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
+            <div className="mt-2 text-muted-foreground">
               {/* @ts-expect-error This output was narrowed by the same registration's output schema. */}
               <OutputSummary {...output.data} />
             </div>

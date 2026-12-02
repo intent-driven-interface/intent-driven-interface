@@ -9,9 +9,9 @@ import {
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { POST } from '../src/app/api/idi/route';
-import Page from '../src/app/page';
 import nextConfig from '../next.config';
+import Page from '../src/app/page';
+import { SPENDING_COMPONENT_ID } from '../src/components/idi/spending.schema';
 
 const { gateway } = vi.hoisted(() => ({ gateway: vi.fn() }));
 vi.mock('@intent-driven-interface/backend', async (importOriginal) => ({
@@ -20,27 +20,28 @@ vi.mock('@intent-driven-interface/backend', async (importOriginal) => ({
   >()),
   gateway,
 }));
-vi.mock('../src/server/idi/ai-availability', () => ({
-  isDemoAIAvailable: () => true,
-}));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
-it('streams the shipments tool for a prompt and acknowledges a filter edit without another model turn', async () => {
-  const prompt = 'Show delayed shipments as a list.';
-  const toolName = 'showShipments';
-  const input = { displayType: 'list', filter: 'delayed' };
+it('streams the spending tool for a prompt and acknowledges a filter edit without another model turn', async () => {
+  const prompt = 'How much did I spend on groceries this month?';
+  const sentAt = '2026-12-02T12:00:00.000Z';
+  const toolName = SPENDING_COMPONENT_ID;
+  const toolCallId = 'spending-call';
+  const input = { category: 'groceries', month: 'thisMonth' };
+  const editedCategory = 'dining';
   const model = new MockLanguageModelV4({
     doStream: [
       {
         stream: convertArrayToReadableStream([
           {
             type: 'tool-call',
-            toolCallId: 'shipments-call',
+            toolCallId,
             toolName,
             input: JSON.stringify(input),
           },
@@ -62,6 +63,8 @@ it('streams the shipments tool for a prompt and acknowledges a filter edit witho
     ],
   });
   gateway.mockReturnValue(model);
+  const { POST } = await import('../src/app/api/idi/route');
+  vi.setSystemTime(new Date(sentAt));
   vi.stubEnv('NEXT_PUBLIC_DEMO_BASE_PATH', nextConfig.basePath);
   vi.stubGlobal('matchMedia', () => ({
     matches: true,
@@ -88,18 +91,21 @@ it('streams the shipments tool for a prompt and acknowledges a filter edit witho
   vi.stubGlobal('fetch', routeFetch);
 
   render(<Page />);
-  fireEvent.change(
-    await screen.findByRole('textbox', { name: 'Ask Flowdock' }),
-    { target: { value: prompt } }
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
-  await screen.findByRole('heading', { name: 'Shipments' });
+  const composer = await screen.findByRole('textbox', {
+    name: 'What would you like to do?',
+  });
+  fireEvent.change(composer, { target: { value: prompt } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await screen.findByRole('heading', { name: 'Spending' });
   expect(model.doStreamCalls).toHaveLength(1);
   const [call] = model.doStreamCalls;
   expect(call.prompt.at(-1)).toMatchObject({
     role: 'user',
     content: expect.arrayContaining([
-      expect.objectContaining({ type: 'text', text: prompt }),
+      expect.objectContaining({
+        type: 'text',
+        text: `(sent at: ${sentAt}): ${prompt}`,
+      }),
     ]),
   });
   expect(call.tools).toContainEqual(
@@ -107,29 +113,50 @@ it('streams the shipments tool for a prompt and acknowledges a filter edit witho
       name: toolName,
       inputSchema: expect.objectContaining({
         properties: expect.objectContaining({
-          displayType: expect.objectContaining({
-            enum: expect.arrayContaining([input.displayType]),
+          category: expect.objectContaining({
+            anyOf: expect.arrayContaining([
+              expect.objectContaining({
+                enum: expect.arrayContaining([input.category, editedCategory]),
+              }),
+              { type: 'null' },
+            ]),
           }),
-          filter: expect.objectContaining({
-            enum: expect.arrayContaining([input.filter]),
+          month: expect.objectContaining({
+            enum: expect.arrayContaining([input.month]),
           }),
         }),
       }),
     })
   );
-  expect(
-    screen.getByRole('button', { name: 'List', pressed: true })
-  ).toBeTruthy();
-  const status = screen.getByRole('combobox', { name: 'Status' });
-  expect(status).toHaveProperty('value', input.filter);
+  expect(screen.getByRole('combobox', { name: 'Month' })).toHaveProperty(
+    'value',
+    input.month
+  );
+  const category = screen.getByRole('combobox', { name: 'Category' });
+  expect(category).toHaveProperty('value', input.category);
 
-  fireEvent.change(status, { target: { value: 'delivered' } });
-  await waitFor(() =>
+  await waitFor(() => expect(composer).toHaveProperty('readOnly', false));
+  fireEvent.change(category, { target: { value: editedCategory } });
+  await waitFor(() => {
+    expect(
+      JSON.parse(String(routeFetch.mock.lastCall?.[1]?.body ?? 'null'))
+    ).toMatchObject({
+      message: {
+        parts: expect.arrayContaining([
+          expect.objectContaining({
+            toolCallId,
+            toolMetadata: expect.objectContaining({
+              componentInputState: { ...input, category: editedCategory },
+            }),
+          }),
+        ]),
+      },
+    });
     expect(routeFetch).toHaveLastResolvedWith(
       expect.objectContaining({ status: 204 })
-    )
-  );
-  expect(status).toHaveProperty('value', 'delivered');
+    );
+  });
+  expect(category).toHaveProperty('value', editedCategory);
   expect(model.doStreamCalls).toHaveLength(1);
   expect(model.doGenerateCalls).toHaveLength(0);
 });
