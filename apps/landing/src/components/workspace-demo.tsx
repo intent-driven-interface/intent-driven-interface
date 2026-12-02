@@ -435,7 +435,7 @@ export function WorkspaceDemo() {
               )}
             </g>
           </svg>
-          {playing ? 'Stop demo' : 'Replay demo'}
+          {playing ? 'Stop' : 'Replay'}
         </button>
       </div>
       <div role="status" className="sr-only">{statusMessage}</div>

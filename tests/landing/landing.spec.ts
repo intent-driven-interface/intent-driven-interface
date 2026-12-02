@@ -13,8 +13,8 @@ function workspace(page: Page) {
       exact: true,
     }),
     sidebar: demo.getByRole('complementary', { name: 'Pinned views' }),
-    replay: demo.getByRole('button', { name: 'Replay demo' }),
-    stop: demo.getByRole('button', { name: 'Stop demo' }),
+    replay: demo.getByRole('button', { name: 'Replay' }),
+    stop: demo.getByRole('button', { name: 'Stop' }),
     status: demo.getByRole('status'),
   };
 }
