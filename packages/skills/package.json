@@ -1,6 +1,6 @@
 {
   "name": "@intent-driven-interface/skills",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Agent skills for Intent Driven Interface integration and component authoring.",
   "license": "MIT",
   "homepage": "https://github.com/futuristic-digital/intent-driven-interface#add-skills-to-your-coding-agent",

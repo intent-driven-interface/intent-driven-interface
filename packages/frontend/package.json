@@ -1,6 +1,6 @@
 {
   "name": "@intent-driven-interface/frontend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "homepage": "https://github.com/futuristic-digital/intent-driven-interface#set-up-idi",
   "type": "module",
@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.192",
-    "@intent-driven-interface/backend": "^0.2.0",
+    "@intent-driven-interface/backend": "^0.3.0",
     "ai": "^7.0.187",
     "zod": "^4.6.7"
   },

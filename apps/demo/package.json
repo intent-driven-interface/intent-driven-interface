@@ -12,8 +12,8 @@
     "clean": "rm -rf .next tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "@intent-driven-interface/backend": "0.2.1",
-    "@intent-driven-interface/frontend": "0.2.0",
+    "@intent-driven-interface/backend": "0.3.0",
+    "@intent-driven-interface/frontend": "0.3.0",
     "@radix-ui/react-slot": "^1.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -25,7 +25,7 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@intent-driven-interface/skills": "0.2.0",
+    "@intent-driven-interface/skills": "0.3.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
