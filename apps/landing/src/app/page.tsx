@@ -125,7 +125,7 @@ function Hero() {
         </h1>
         <p className="mt-6 max-w-md text-lg leading-relaxed text-muted max-md:order-3 md:mt-7 lg:text-xl">
           Intent-Driven Interface (IDI) is an open-source framework for apps
-          that respond to requests with React components. Tell the app what you
+          that respond to requests with UI components. Tell the app what you
           want to do, see what each action will do, then decide what happens.
         </p>
         <div className="mt-6 grid grid-cols-2 items-center gap-2 max-md:order-4 md:mt-8 md:flex md:flex-wrap md:gap-x-6 md:gap-y-4">
@@ -254,7 +254,7 @@ function Developers() {
         <div className="max-w-lg">
           <p className={labelStyle}>For developers</p>
           <h2 className="mt-6 text-balance font-display text-5xl leading-none tracking-tight lg:text-6xl">
-            Bring your React components <em className="inline-block">into the flow.</em>
+            Bring your UI components <em className="inline-block">into the flow.</em>
           </h2>
           <p className="mt-6 max-w-md leading-relaxed">
             “Show me our bookings from Halloween onward.” The model chooses the
