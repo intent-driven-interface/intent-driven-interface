@@ -76,7 +76,7 @@ export function RenderComponent({
   return (
     <div className="space-y-2 wrap-anywhere">
       <div className="flex min-h-8 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span className="font-mono">
+        <span className="tabular-nums">
           <ChatMessageTimestamp timestamp={timestamp} />
         </span>
         {canOpenStandalone && (
@@ -103,7 +103,7 @@ export function RenderComponent({
         )}
       </div>
       {!isLive ? (
-        <div className="rounded-lg border border-border bg-card p-4 text-sm">
+        <div className="relative w-fit max-w-full rounded-lg border border-border bg-card p-4 text-sm">
           {canOpenStandalone ? (
             <button
               ref={restoreActionFocus}
@@ -112,13 +112,10 @@ export function RenderComponent({
               onClick={() => {
                 if (!disabled) openComponent(componentId, componentInput);
               }}
-              className="rounded-sm text-left text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-50 motion-reduce:transition-none"
+              className="cursor-pointer text-left text-foreground transition-colors after:absolute after:inset-0 after:rounded-lg hover:text-primary focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring aria-disabled:cursor-default aria-disabled:opacity-50 motion-reduce:transition-none"
             >
               <span className="sr-only">Open again: </span>
               {summary}
-              <span aria-hidden="true" className="ml-2 text-xs text-primary">
-                Open again
-              </span>
             </button>
           ) : (
             summary

@@ -1,4 +1,4 @@
-import { demoAgent } from '../../../server/idi/agent';
+import { demoAgent } from './agent';
 
 export const runtime = 'nodejs';
 

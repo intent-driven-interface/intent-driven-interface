@@ -1,61 +1,64 @@
 'use client';
 
 import type { Ref } from 'react';
-import { Menu, Truck } from 'lucide-react';
+import { Menu } from 'lucide-react';
 
-import { Button } from '@/ui/button';
+import { useBank } from '../domain/bank-context';
+import { formatCurrency } from '../domain/currency';
+import { Button } from './button';
 
-/** Keeps navigation available whether the pinned-components panel is open or closed. */
 export function ChatHeader({
-  sidebarId,
-  toggleRef,
-  isSidebarOpen,
-  onToggleSidebar,
+  pins,
 }: {
-  sidebarId: string;
-  toggleRef: Ref<HTMLButtonElement>;
-  isSidebarOpen: boolean;
-  onToggleSidebar: () => void;
+  pins?: {
+    panelId: string;
+    toggleRef: Ref<HTMLButtonElement>;
+    isOpen: boolean;
+    onToggle: () => void;
+  };
 }) {
-  return (
-    <header className="relative z-30 flex shrink-0 items-center border-b border-border/50 bg-card/50 px-4 py-3 backdrop-blur-sm font-mono">
-      <div className="flex items-center gap-3">
-        {/* Menu */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          ref={toggleRef}
-          aria-controls={sidebarId}
-          aria-expanded={isSidebarOpen}
-          onClick={onToggleSidebar}
-        >
-          <Menu className="h-5 w-5" aria-hidden="true" />
-          <span className="sr-only">
-            {isSidebarOpen ? 'Close workspace' : 'Open workspace'}
-          </span>
-        </Button>
+  const { accounts } = useBank();
 
-        {/* Logo & Title */}
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 border border-primary/30">
-              <Truck className="h-5 w-5 text-primary" aria-hidden="true" />
-            </div>
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-primary"
-            />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold tracking-wide text-foreground">
-              Flowdock
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Where shipments become systems
-            </p>
-          </div>
+  return (
+    <header className="shrink-0 border-b border-border bg-card px-4 sm:pr-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 sm:flex-nowrap">
+        <div className="order-1 -ml-3 flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            ref={pins?.toggleRef}
+            aria-label="Pinned"
+            aria-controls={pins?.panelId}
+            aria-expanded={pins?.isOpen ?? false}
+            onClick={pins?.onToggle}
+            disabled={!pins}
+          >
+            <Menu aria-hidden="true" />
+          </Button>
+          <h1 className="py-3 text-lg leading-tight font-semibold tracking-tight">
+            Future Bank
+          </h1>
         </div>
+        <dl
+          aria-label="Account balances"
+          aria-live="polite"
+          aria-atomic="true"
+          className="order-3 flex w-full divide-x divide-border border-t border-border py-2 sm:order-2 sm:w-auto sm:border-0 sm:py-3"
+        >
+          {accounts.map(({ id, name, balanceCents }) => (
+            <div
+              key={id}
+              className="flex-1 first:pr-4 last:pl-4 sm:flex-none sm:px-6"
+            >
+              <dt className="text-xs text-muted-foreground">{name}</dt>
+              <dd className="text-base leading-tight font-semibold tabular-nums">
+                {formatCurrency(balanceCents)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
       </div>
     </header>
   );

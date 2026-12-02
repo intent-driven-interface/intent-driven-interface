@@ -33,6 +33,7 @@ export function PinnedComponentsPanel({
   isOpenOnMobile: boolean;
   onClose: () => void;
 }) {
+  const headingId = `${id}-heading`;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     if (isOpenOnMobile) headingRef.current?.focus();
@@ -55,7 +56,7 @@ export function PinnedComponentsPanel({
       <aside
         id={id}
         ref={panelRef}
-        aria-label="Workspace"
+        aria-labelledby={headingId}
         inert={!isOpen}
         className={cn(
           'absolute inset-y-0 left-0 z-20 max-w-full overflow-hidden bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-in-out motion-reduce:transition-none lg:relative lg:shrink-0',
@@ -71,11 +72,12 @@ export function PinnedComponentsPanel({
                 aria-hidden="true"
               />
               <h2
+                id={headingId}
                 ref={headingRef}
                 tabIndex={-1}
                 className="text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                Pinned tools
+                Pinned
               </h2>
             </div>
             {availablePins.length === 0 ? (
@@ -83,7 +85,7 @@ export function PinnedComponentsPanel({
                 Pin a tool in chat to reopen it here with your selections.
               </p>
             ) : (
-              <ul role="list" aria-label="Pinned tools" className="space-y-2 p-1">
+              <ul role="list" aria-label="Pinned" className="space-y-2 p-1">
                 {availablePins.map((pin) => (
                   <li key={pin.id}>
                     <PinnedComponentItem

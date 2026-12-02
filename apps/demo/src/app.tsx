@@ -35,7 +35,7 @@ const welcomeMessages = defineInitialMessages([
   {
     id: 'initial',
     role: 'assistant',
-    text: 'Welcome to Flowdock. Which shipment are you working on? I can help you track it, compare carrier quotes, or draft a delay notice.',
+    text: 'Explore your spending or try a transfer.',
   },
 ]);
 
@@ -66,7 +66,7 @@ export function App() {
   const sidebarId = useId();
   const sidebarRef = useRef<HTMLElement>(null);
   const sidebarToggleRef = useRef<HTMLButtonElement>(null);
-  const [isSidebarOpenOnDesktop, setIsSidebarOpenOnDesktop] = useState(true);
+  const [isSidebarOpenOnDesktop, setIsSidebarOpenOnDesktop] = useState(false);
   const [isSidebarOpenOnMobile, setIsSidebarOpenOnMobile] = useState(false);
   const isMobileSidebarOpen = !isDesktop && isSidebarOpenOnMobile;
   const isSidebarOpen = isDesktop ? isSidebarOpenOnDesktop : isMobileSidebarOpen;
@@ -120,7 +120,7 @@ export function App() {
 
   return (
     <main
-      className="relative min-h-dvh bg-background"
+      className="flex h-dvh flex-col overflow-hidden bg-background"
       onKeyDown={(event) => {
         if (
           event.key !== 'Escape' ||
@@ -143,70 +143,50 @@ export function App() {
         }
       }}
     >
-      {/* Grid background */}
-      <div
-        className="pointer-events-none fixed inset-0 opacity-[0.03]"
-        style={{
-          backgroundImage: `
-        linear-gradient(to right, currentColor 1px, transparent 1px),
-        linear-gradient(to bottom, currentColor 1px, transparent 1px)
-      `,
-          backgroundSize: '50px 50px',
+      <ChatHeader
+        pins={{
+          panelId: sidebarId,
+          toggleRef: sidebarToggleRef,
+          isOpen: isSidebarOpen,
+          onToggle: toggleSidebar,
         }}
       />
-
-      {/* Glow orbs */}
-      <div className="pointer-events-none fixed top-1/4 -left-32 h-64 w-64 rounded-full bg-primary/20 blur-[100px]" />
-      <div className="pointer-events-none fixed bottom-1/4 -right-32 h-64 w-64 rounded-full bg-accent/20 blur-[100px]" />
-
-      {/* Chat Interface */}
-      <div className="relative flex h-dvh flex-col overflow-hidden">
-        <ChatHeader
-          sidebarId={sidebarId}
-          toggleRef={sidebarToggleRef}
-          isSidebarOpen={isSidebarOpen}
-          onToggleSidebar={toggleSidebar}
+      <div className="relative flex min-h-0 flex-1">
+        <PinnedComponentsPanel
+          id={sidebarId}
+          panelRef={sidebarRef}
+          pinnedComponents={pinnedComponents}
+          openComponent={reopenComponent}
+          disabled={agentAnswerInProgress}
+          isOpen={isSidebarOpen}
+          isOpenOnDesktop={isSidebarOpenOnDesktop}
+          isOpenOnMobile={isMobileSidebarOpen}
+          onClose={closeMobileSidebar}
         />
-        <div className="relative flex min-h-0 flex-1">
-          <PinnedComponentsPanel
-            id={sidebarId}
-            panelRef={sidebarRef}
-            pinnedComponents={pinnedComponents}
-            openComponent={reopenComponent}
-            disabled={agentAnswerInProgress}
-            isOpen={isSidebarOpen}
-            isOpenOnDesktop={isSidebarOpenOnDesktop}
-            isOpenOnMobile={isMobileSidebarOpen}
-            onClose={closeMobileSidebar}
-          />
-          <div
-            className="flex min-w-0 flex-1 flex-col"
-            inert={isMobileSidebarOpen}
-          >
-            {/* Chat Messages */}
-            <div className="min-h-0 flex-1 overflow-hidden">
-              <ChatMessages
-                ref={chatMessagesRef}
-                messages={messages}
-                agentAnswerInProgress={agentAnswerInProgress}
-                generationFailed={status === 'error'}
-                openComponent={reopenComponent}
-                pinComponent={handlePinComponent}
-                pinnedIds={pinnedIds}
-              />
-            </div>
-
-            {/* Chat Input */}
-            <ChatInput
-              onSendMessage={(text) => {
-                chatMessagesRef.current?.followLatest();
-                return sendMessage(text);
-              }}
+        <div
+          className="flex min-w-0 flex-1 flex-col"
+          inert={isMobileSidebarOpen}
+        >
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <ChatMessages
+              ref={chatMessagesRef}
+              messages={messages}
+              agentAnswerInProgress={agentAnswerInProgress}
               generationFailed={status === 'error'}
-              updateFailed={Boolean(error) && status !== 'error'}
-              disabled={agentAnswerInProgress}
+              openComponent={reopenComponent}
+              pinComponent={handlePinComponent}
+              pinnedIds={pinnedIds}
             />
           </div>
+          <ChatInput
+            onSendMessage={(text) => {
+              chatMessagesRef.current?.followLatest();
+              return sendMessage(text);
+            }}
+            generationFailed={status === 'error'}
+            updateFailed={Boolean(error) && status !== 'error'}
+            disabled={agentAnswerInProgress}
+          />
         </div>
       </div>
     </main>

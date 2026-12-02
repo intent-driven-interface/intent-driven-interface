@@ -116,7 +116,7 @@ export function ChatMessages({
         const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
         followLatestRef.current = scrollHeight - scrollTop - clientHeight <= 24;
       }}
-      className="h-full overflow-y-auto px-4 py-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="h-full overflow-y-auto px-4 py-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6 sm:py-8"
     >
       <p role="status" className="sr-only">
         {agentAnswerInProgress
@@ -125,7 +125,7 @@ export function ChatMessages({
             ? 'New response in chat.'
             : ''}
       </p>
-      <div ref={contentRef} className="mx-auto max-w-3xl space-y-6">
+      <div ref={contentRef} className="mx-auto max-w-3xl space-y-5">
         {messages.map((message) =>
           message.parts.map((part, partIndex) => {
             if (part.type === 'text')

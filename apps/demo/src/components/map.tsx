@@ -1,77 +1,88 @@
+'use client';
+
 import 'mapbox-gl/dist/mapbox-gl.css';
 
+import { X } from 'lucide-react';
+import {
+  LngLatBounds,
+  Map as MapboxMap,
+  Marker as MapboxMarker,
+  Popup,
+} from 'mapbox-gl';
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
-  type ReactElement,
+  type ReactNode,
 } from 'react';
-import { createRoot } from 'react-dom/client';
-import {
-  Map as MapboxMap,
-  Marker as MapboxMarker,
-  LngLatBounds,
-  Popup,
-} from 'mapbox-gl';
-import { mapboxAccessToken } from '../utils/mapbox';
+import { createPortal } from 'react-dom';
+import { Button } from '../ui/button';
 
 export type Marker = {
+  id: string;
   label: string;
-  position: [number, number];
-  bgColor: string;
-  borderColor: string;
-  popup?: ReactElement;
+  position: [longitude: number, latitude: number];
+  badge?: number;
+  popup: ReactNode;
+};
+
+export type MapProps = {
+  accessToken: string;
+  markers: readonly Marker[];
+  loading: ReactNode;
+  onUnavailable: () => void;
 };
 
 const MAP_STARTUP_TIMEOUT_MS = 10_000;
 
-export const Map = ({
-  initial,
+export function Map({
+  accessToken,
   markers,
   loading,
   onUnavailable,
-}: {
-  initial: {
-    position: [number, number];
-    zoom: number;
-  };
-  markers: Marker[];
-  loading?: string;
-  onUnavailable: () => void;
-}) => {
-  const mapRef = useRef<MapboxMap>(null);
+}: MapProps) {
+  const [initialCenter] = useState(() => markers[0]?.position);
   const [loadedMap, setLoadedMap] = useState<MapboxMap | null>(null);
+  const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
+  const mapRef = useRef<MapboxMap>(null);
 
   const mapContainerRef = useCallback(
-    (container: HTMLDivElement | null) => {
-      if (!container) return;
+    (host: HTMLDivElement | null) => {
+      if (!host) return;
+
+      // Mapbox mutates its container before WebGL setup can throw.
+      const container = document.createElement('div');
+      container.className = 'h-full w-full font-sans!';
+      host.append(container);
 
       let map: MapboxMap;
       try {
         map = new MapboxMap({
           container,
-          accessToken: mapboxAccessToken,
-          center: initial.position,
-          zoom: initial.zoom,
+          accessToken,
+          center: initialCenter,
+          zoom: 12,
           cooperativeGestures: true,
         });
       } catch {
+        container.remove();
         onUnavailable();
         return;
       }
 
       mapRef.current = map;
       const startupTimeout = window.setTimeout(
-        handleStartupFailure,
+        handleFailure,
         MAP_STARTUP_TIMEOUT_MS
       );
       function stopWatchingStartup() {
         window.clearTimeout(startupTimeout);
-        map.off('error', handleStartupFailure);
+        map.off('error', handleFailure);
         map.off('load', handleLoad);
       }
-      function handleStartupFailure() {
+      function handleFailure() {
         stopWatchingStartup();
         onUnavailable();
       }
@@ -79,145 +90,187 @@ export const Map = ({
         stopWatchingStartup();
         setLoadedMap(map);
       }
-      map.on('error', handleStartupFailure);
+      map.on('error', handleFailure);
       map.on('load', handleLoad);
-      // Toggling pinned components changes the map's width without a window resize.
+      map.on('webglcontextlost', handleFailure);
+
       const resizeObserver = new ResizeObserver(() => map.resize());
       resizeObserver.observe(container);
 
       return () => {
         stopWatchingStartup();
+        map.off('webglcontextlost', handleFailure);
         resizeObserver.disconnect();
         mapRef.current = null;
         map.remove();
+        container.remove();
       };
     },
-    [initial, onUnavailable]
+    [accessToken, initialCenter, onUnavailable]
   );
 
+  const bounds = new LngLatBounds();
+  for (const marker of markers) bounds.extend(marker.position);
+  const [west, south, east, north] = bounds.isEmpty()
+    ? []
+    : bounds.toArray().flat();
+
   useEffect(() => {
-    if (!loadedMap || loadedMap !== mapRef.current) return;
-
-    const bounds = new LngLatBounds();
-    const removeMarkers = markers.map((marker) => {
-      const [lat, lng] = marker.position;
-      bounds.extend([lng, lat]);
-      return addMarker(loadedMap, marker);
+    if (!loadedMap || loadedMap !== mapRef.current || west === undefined)
+      return;
+    loadedMap.fitBounds([west, south, east, north], {
+      padding: 48,
+      maxZoom: 13,
+      animate: false,
     });
+  }, [loadedMap, west, south, east, north]);
 
-    if (markers.length > 0) {
-      loadedMap.fitBounds(bounds, {
-        padding: 50,
-        maxZoom: 12,
-      });
-    }
-
-    return () => removeMarkers.forEach((remove) => remove());
-  }, [loadedMap, markers]);
+  const closeMarker = useCallback((markerId: string) => {
+    setActiveMarkerId((activeId) => (activeId === markerId ? null : activeId));
+  }, []);
 
   return (
-    <div className="relative h-96">
-      {(loading || !loadedMap) && (
-        <div
-          role="status"
-          className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-muted/80 backdrop-blur-sm"
-        >
-          <div className="flex flex-col items-center gap-3">
-            <div
-              aria-hidden="true"
-              className="h-8 w-8 rounded-full border-2 border-accent border-t-transparent motion-safe:animate-spin"
-            />
-            <span className="text-sm font-medium text-muted-foreground">
-              {loading || 'Loading map…'}
-            </span>
-          </div>
-        </div>
-      )}
+    <>
       <div
         ref={mapContainerRef}
         inert={!loadedMap}
         className="h-full w-full [&_.mapboxgl-canvas:focus-visible]:outline-2 [&_.mapboxgl-canvas:focus-visible]:-outline-offset-2 [&_.mapboxgl-canvas:focus-visible]:outline-ring"
       />
-    </div>
+      {loadedMap
+        ? markers.map((marker) => (
+            <MapPin
+              key={marker.id}
+              map={loadedMap}
+              marker={marker}
+              open={activeMarkerId === marker.id}
+              onOpen={setActiveMarkerId}
+              onClose={closeMarker}
+            />
+          ))
+        : loading}
+    </>
   );
-};
+}
 
-function addMarker(
-  map: MapboxMap,
-  { label, position, bgColor, borderColor, popup }: Marker
-) {
-  const [lat, lng] = position;
-  const markerElement = document.createElement('div');
-  markerElement.setAttribute('aria-label', label);
-  markerElement.className =
-    'group flex size-6 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-  const dot = document.createElement('span');
-  dot.setAttribute('aria-hidden', 'true');
-  dot.className = `relative size-4 rounded-full border-2 ${borderColor} ${bgColor}`;
-  if (popup) {
-    markerElement.classList.add('cursor-pointer');
-    dot.classList.add(
-      'motion-safe:transition-transform',
-      'motion-safe:group-hover:scale-125'
-    );
-  }
-  markerElement.append(dot);
+function MapPin({
+  map,
+  marker,
+  open,
+  onOpen,
+  onClose,
+}: {
+  map: MapboxMap;
+  marker: Marker;
+  open: boolean;
+  onOpen: (markerId: string) => void;
+  onClose: (markerId: string) => void;
+}) {
+  const {
+    id,
+    label,
+    badge,
+    popup,
+    position: [longitude, latitude],
+  } = marker;
+  const popupId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [pinElement] = useState(() => document.createElement('div'));
+  const [popupElement] = useState(() => document.createElement('div'));
 
-  const marker = new MapboxMarker({
-    element: markerElement,
-    anchor: 'center',
-  }).setLngLat([lng, lat]);
-  const popupContainer = popup ? document.createElement('div') : null;
-  const popupRoot = popupContainer ? createRoot(popupContainer) : null;
-  if (popupContainer && popupRoot) {
+  useEffect(() => {
+    pinElement.setAttribute('role', 'none');
+    const pin = new MapboxMarker({ element: pinElement })
+      .setLngLat([longitude, latitude])
+      .addTo(map);
+    // Mapbox labels custom marker elements by default. The inner button owns the label.
+    pinElement.removeAttribute('aria-label');
+    return () => {
+      pin.remove();
+    };
+  }, [map, pinElement, longitude, latitude]);
+
+  useEffect(() => {
+    if (!open) return;
     const mapPopup = new Popup({
-      closeOnClick: true,
       closeButton: false,
-      maxWidth: 'min(240px, calc(100% - 16px))',
+      maxWidth: 'min(16rem, 60%)',
+      offset: 20,
       className:
-        '[&_.mapboxgl-popup-content]:bg-popover [&_.mapboxgl-popup-content]:text-popover-foreground',
-    }).setDOMContent(popupContainer);
-    function closePopup() {
+        'z-10 [&_.mapboxgl-popup-tip]:hidden [&_.mapboxgl-popup-content]:rounded-lg! [&_.mapboxgl-popup-content]:border [&_.mapboxgl-popup-content]:bg-popover! [&_.mapboxgl-popup-content]:p-0! [&_.mapboxgl-popup-content]:text-popover-foreground',
+    })
+      .setLngLat([longitude, latitude])
+      .setDOMContent(popupElement)
+      .addTo(map);
+    const handleClose = () => onClose(id);
+    mapPopup.on('close', handleClose);
+    return () => {
+      mapPopup.off('close', handleClose);
       mapPopup.remove();
-      markerElement.focus();
-    }
-    mapPopup.on('close', () =>
-      markerElement.setAttribute('aria-expanded', 'false')
-    );
-    popupRoot.render(
-      <div
-        className="relative"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            closePopup();
-          }
-        }}
-      >
-        <button
-          type="button"
-          className="absolute top-0 right-0 flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          aria-label={`Close ${label} popup`}
-          onClick={closePopup}
-        >
-          <span aria-hidden="true" className="text-lg leading-none">×</span>
-        </button>
-        {popup}
-      </div>
-    );
-    marker.setPopup(mapPopup);
-    // Keep Mapbox's tab stop and expansion state, but suppress Space scrolling and key repeat.
-    markerElement.addEventListener('keydown', (event) => {
-      if (event.isComposing || (event.key !== 'Enter' && event.key !== ' ')) return;
-      event.preventDefault();
-      if (!event.repeat) marker.togglePopup();
-    });
-  }
-  marker.addTo(map);
+      onClose(id);
+    };
+  }, [id, longitude, latitude, map, onClose, open, popupElement]);
 
-  return () => {
-    marker.remove();
-    // Separate React roots cannot unmount synchronously during the parent commit.
-    if (popupRoot) queueMicrotask(() => popupRoot.unmount());
-  };
+  function closeAndRestoreFocus() {
+    onClose(id);
+    buttonRef.current?.focus({ preventScroll: true });
+  }
+
+  return (
+    <>
+      {createPortal(
+        <Button
+          ref={buttonRef}
+          type="button"
+          size="icon"
+          aria-label={label}
+          aria-expanded={open}
+          aria-controls={open ? popupId : undefined}
+          className="size-8 cursor-pointer rounded-full border-2 border-background text-xs tabular-nums shadow-sm aria-expanded:bg-chart-1"
+          onClick={(event) => {
+            // Don't let this click reach Mapbox's close-on-map-click handler.
+            event.stopPropagation();
+            if (open) closeAndRestoreFocus();
+            else onOpen(id);
+          }}
+        >
+          {badge ?? (
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full bg-primary-foreground"
+            />
+          )}
+        </Button>,
+        pinElement
+      )}
+      {open &&
+        createPortal(
+          <div
+            id={popupId}
+            role="group"
+            aria-label={label}
+            className="relative max-h-26 min-w-0 overflow-y-auto overscroll-contain text-sm sm:max-h-40"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                closeAndRestoreFocus();
+              }
+            }}
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Close popup"
+              className="absolute top-1 right-1"
+              onClick={closeAndRestoreFocus}
+            >
+              <X aria-hidden="true" />
+            </Button>
+            {popup}
+          </div>,
+          popupElement
+        )}
+    </>
+  );
 }

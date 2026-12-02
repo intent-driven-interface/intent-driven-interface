@@ -6,7 +6,7 @@ import type { ComponentRenderUIPart } from '@intent-driven-interface/frontend';
 
 import { componentSchemas } from './component-schemas';
 
-const pinsStorageKey = 'flowdock.demo.pins';
+const pinsStorageKey = 'future-bank.demo.pins';
 export const maxDemoPins = 20;
 const storedPinSchema = schema.object({
   componentId: schema.string(),
