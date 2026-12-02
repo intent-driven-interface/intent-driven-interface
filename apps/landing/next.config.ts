@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
+
 const nextConfig: NextConfig = {
+
   async rewrites() {
     const demoPort = process.env.DEMO_PORT;
     if (process.env.NODE_ENV !== 'development' || !demoPort) return [];
