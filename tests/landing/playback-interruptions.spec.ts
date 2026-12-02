@@ -23,7 +23,7 @@ async function advanceUntilVisible(page: Page, target: Locator) {
 
 async function openPlayingCalendar(page: Page) {
   const developers = page.getByRole('heading', {
-    name: 'Bring your React components into the flow.',
+    name: 'Bring your UI components into the flow.',
   });
   const demo = page.getByRole('region', { name: 'Workspace demo' });
   const conversation = demo.getByRole('list', { name: 'Conversation' });

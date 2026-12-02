@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import {
-  defineComponentMap,
-  defineIDIComponent,
-  schema,
+  defineComponent,
   useIDI,
+  type ComponentsFor,
   type IDIChatMessage,
 } from '@intent-driven-interface/frontend';
 import {
@@ -14,12 +13,26 @@ import {
   idiRequestBodySchema,
   type IDIRequestBody,
 } from '@intent-driven-interface/backend/api-contracts';
+import {
+  defineComponentSchema,
+  getComponentInputSchema,
+  schema,
+  type ComponentSchemas,
+} from '@intent-driven-interface/backend/component-schemas';
 import { trimMessagesForAgent } from '@intent-driven-interface/backend/trim-messages-for-agent';
 
-const components = defineComponentMap({
-  note: defineIDIComponent({
-    inputSchema: schema.object({ title: schema.string() }),
-    outputSchema: schema.object({ saved: schema.boolean() }),
+const noteComponentId = 'note';
+const noteSchema = defineComponentSchema({
+  inputSchema: schema.object({ title: schema.string() }),
+  outputSchema: schema.object({ saved: schema.boolean() }),
+});
+
+const componentSchemas = {
+  [noteComponentId]: noteSchema,
+} satisfies ComponentSchemas;
+
+const components = {
+  [noteComponentId]: defineComponent<typeof noteSchema>({
     component: ({ componentInput, closeComponent }) => {
       componentInput.title.toUpperCase();
       // @ts-expect-error The input schema does not declare this field.
@@ -31,16 +44,20 @@ const components = defineComponentMap({
     },
     componentSummary: () => null,
   }),
-});
+} satisfies ComponentsFor<typeof componentSchemas>;
 
 export function useOpenNote() {
-  const { openComponent } = useIDI({ components, backend: { url: '/chat' } });
+  const { openComponent } = useIDI({
+    componentSchemas,
+    components,
+    backend: { url: '/chat' },
+  });
   return () => {
-    openComponent('note', { title: 'Hello' });
+    openComponent(noteComponentId, { title: 'Hello' });
     // @ts-expect-error Only registered component IDs are accepted.
     openComponent('unknown', { title: 'Hello' });
     // @ts-expect-error The registered component requires a string title.
-    openComponent('note', { title: 123 });
+    openComponent(noteComponentId, { title: 123 });
   };
 }
 
@@ -50,14 +67,12 @@ const message: IDIChatMessage = {
   metadata: { timestamp: '2026-01-01T00:00:00.000Z' },
   parts: [{ type: 'text', text: 'Hello' }],
 };
-const request = {
-  messages: [message],
-  componentMap: {},
-} satisfies IDIRequestBody;
+const request = { messages: [message] } satisfies IDIRequestBody;
 assert.deepEqual(await idiRequestBodySchema.parseAsync(request), request);
-assert.deepEqual(components.note.inputSchema.parse({ title: 'Hello' }), {
-  title: 'Hello',
-});
+assert.deepEqual(
+  getComponentInputSchema(noteSchema).parse({ title: 'Hello' }),
+  { title: 'Hello' }
+);
 assert.equal(typeof IDIAgent, 'function');
 assert.equal(trimFromRoot, trimMessagesForAgent);
 assert.deepEqual(trimMessagesForAgent([message]), [message]);

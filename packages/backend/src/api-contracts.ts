@@ -103,9 +103,17 @@ export const idiMessagesSchema = z
   });
 
 const generationRequestSchema = z.strictObject({
-  messages: idiMessagesSchema.refine((messages) => messages.length > 0, {
-    message: 'Expected at least one message',
-  }),
+  messages: idiMessagesSchema
+    .refine((messages) => messages.length > 0, {
+      message: 'Expected at least one message',
+    })
+    .refine(
+      (messages) =>
+        messages.every(({ parts }) =>
+          parts.every((part) => part.type !== 'file')
+        ),
+      { message: 'File parts are not supported' }
+    ),
 });
 
 export type IDIGenerationRequest = z.infer<typeof generationRequestSchema>;

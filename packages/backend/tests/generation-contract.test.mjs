@@ -6,6 +6,7 @@ import {
   AGENT_CONTEXT_MAX_MESSAGES,
   IDIAgent,
 } from '@intent-driven-interface/backend';
+import { schema } from '@intent-driven-interface/backend/component-schemas';
 import {
   parseJsonEventStream,
   readUIMessageStream,
@@ -15,31 +16,17 @@ import {
 import { MockLanguageModelV4 } from 'ai/test';
 import { test } from 'vitest';
 
-const timestamp = '2026-04-01T09:00:00Z';
+import { createChatRequest, textMessage } from './chat-fixtures.mjs';
 const componentId = 'selectWeek';
 const componentPartType = `tool-${componentId}`;
 const toolCallId = 'week-selection';
 const originalInput = { weekOf: '2026-04-06' };
-const componentMap = {
+const componentSchemas = {
   [componentId]: {
-    inputSchema: {
-      type: 'object',
-      properties: { weekOf: { type: 'string' } },
-      required: ['weekOf'],
-      additionalProperties: false,
-    },
-    outputSchema: {
-      type: 'object',
-      properties: { confirmed: { type: 'boolean' } },
-      required: ['confirmed'],
-      additionalProperties: false,
-    },
+    inputSchema: schema.strictObject({ weekOf: schema.string() }),
+    outputSchema: schema.strictObject({ confirmed: schema.boolean() }),
   },
 };
-
-function textMessage(id, role, text) {
-  return { id, role, metadata: { timestamp }, parts: [{ type: 'text', text }] };
-}
 
 function textChunks(...deltas) {
   const id = 'reply-text';
@@ -122,15 +109,17 @@ test('saves the latest user before one model call and publishes only the complet
       });
     },
   });
-  const agent = new IDIAgent({
-    model,
-    async onMessageUpdate(message) {
-      await setImmediate();
-      events.push(message);
-    },
-  });
+  const agent = new IDIAgent({ model, componentSchemas });
 
-  const response = await agent.handleChatRequest({ messages, componentMap });
+  const response = await agent.handleChatRequest(
+    createChatRequest({ messages }),
+    {
+      async onMessageUpdate(message) {
+        await setImmediate();
+        events.push(message);
+      },
+    }
+  );
   const assistant = await readAssistant(response);
 
   assert.deepEqual(events, [latestUser, 'model', assistant]);
@@ -154,7 +143,10 @@ test('saves the latest user before one model call and publishes only the complet
   assert.equal(model.doGenerateCalls.length, 0);
   const [tool] = model.doStreamCalls[0].tools;
   assert.equal(tool.name, componentId);
-  assert.deepEqual(tool.inputSchema, componentMap[componentId].inputSchema);
+  assert.equal(tool.inputSchema.type, 'object');
+  assert.deepEqual(tool.inputSchema.properties, { weekOf: { type: 'string' } });
+  assert.deepEqual(tool.inputSchema.required, ['weekOf']);
+  assert.equal(tool.inputSchema.additionalProperties, false);
 });
 
 test('continues the assistant with bounded, timestamped context and projects finalized component results', async () => {
@@ -191,21 +183,19 @@ test('continues the assistant with bounded, timestamped context and projects fin
         `History ${index}.`
       )
   );
-  const request = {
-    messages: [...olderMessages, user, previousAssistant],
-    componentMap,
-  };
-  const originalRequest = globalThis.structuredClone(request);
+  const messages = [...olderMessages, user, previousAssistant];
   const model = new MockLanguageModelV4({
     doStream: () => modelStream('stop', ...textChunks('Week confirmed.')),
   });
   const updates = [];
-  const agent = new IDIAgent({
-    model,
-    onMessageUpdate: (message) => updates.push(message),
-  });
+  const agent = new IDIAgent({ model, componentSchemas });
 
-  const response = await agent.handleChatRequest(request);
+  const response = await agent.handleChatRequest(
+    createChatRequest({ messages }),
+    {
+      onMessageUpdate: (message) => updates.push(message),
+    }
+  );
   const assistant = await readAssistant(response, previousAssistant);
 
   assert.deepEqual(updates, [assistant]);
@@ -216,7 +206,6 @@ test('continues the assistant with bounded, timestamped context and projects fin
     previousAssistant.parts
   );
   assert.equal(assistant.parts.at(-1).text, 'Week confirmed.');
-  assert.deepEqual(request, originalRequest);
 
   assert.equal(model.doStreamCalls.length, 1);
   const { prompt } = model.doStreamCalls[0];
@@ -267,15 +256,12 @@ test('does not publish a partial assistant message when generation is interrupte
     doStream: () => modelStream('interrupted', ...textChunks('Partial reply')),
   });
   const updates = [];
-  const agent = new IDIAgent({
-    model,
-    onMessageUpdate: (message) => updates.push(message),
-  });
+  const agent = new IDIAgent({ model, componentSchemas: {} });
 
-  const response = await agent.handleChatRequest({
-    messages: [user],
-    componentMap: {},
-  });
+  const response = await agent.handleChatRequest(
+    createChatRequest({ messages: [user] }),
+    { onMessageUpdate: (message) => updates.push(message) }
+  );
   const chunks = [];
   for await (const chunk of readUIChunks(response)) chunks.push(chunk);
 
@@ -288,5 +274,58 @@ test('does not publish a partial assistant message when generation is interrupte
     chunks.find(({ type }) => type === 'finish')?.finishReason,
     'interrupted'
   );
+  assert.deepEqual(updates, [user]);
+});
+
+test('propagates request cancellation to the provider without saving a partial assistant', async () => {
+  const user = textMessage('new-user', 'user', 'Start a reply.');
+  const partialReply = 'Partial reply';
+  const requestController = new globalThis.AbortController();
+  const { promise: waitForAbort, resolve: releaseFinish } =
+    Promise.withResolvers();
+  const model = new MockLanguageModelV4({
+    doStream() {
+      const { stream } = modelStream('stop', ...textChunks(partialReply));
+      return {
+        stream: stream.pipeThrough(
+          new TransformStream({
+            async transform(chunk, controller) {
+              if (chunk.type === 'finish') await waitForAbort;
+              controller.enqueue(chunk);
+            },
+          })
+        ),
+      };
+    },
+  });
+  const updates = [];
+  const agent = new IDIAgent({ model, componentSchemas: {} });
+  const response = await agent.handleChatRequest(
+    createChatRequest(
+      { messages: [user] },
+      { signal: requestController.signal }
+    ),
+    { onMessageUpdate: (message) => updates.push(message) }
+  );
+
+  let receivedPartialReply = false;
+  let receivedAbort = false;
+  try {
+    for await (const chunk of readUIChunks(response)) {
+      if (chunk.type === 'text-delta' && chunk.delta === partialReply) {
+        receivedPartialReply = true;
+        requestController.abort();
+        releaseFinish();
+      }
+      if (chunk.type === 'abort') receivedAbort = true;
+    }
+  } finally {
+    releaseFinish();
+  }
+
+  assert.equal(receivedPartialReply, true);
+  assert.equal(model.doStreamCalls.length, 1);
+  assert.equal(model.doStreamCalls[0].abortSignal?.aborted, true);
+  assert.equal(receivedAbort, true);
   assert.deepEqual(updates, [user]);
 });

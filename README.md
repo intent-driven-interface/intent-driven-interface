@@ -90,7 +90,7 @@ export const expensesSchema = defineComponentSchema({
 
 `title` and `description` tell the model when to open the component. `inputSchema` tells it what to pass. Omit it when the component takes no arguments; the view receives `{}`. `schema` re-exports [Zod](https://zod.dev). Keep fields required for strict tool inputs; use `.nullable()` when a value can be unset rather than making it optional or giving it a default. Add `inputExamples` if a valid input would be hard to guess.
 
-A finance app might also show account balances and upcoming bills. Define a schema for each view, then collect them in an object keyed by component ID. Keep each ID stable: [saved messages](docs/chat-history-and-pins.md#resume-a-chat) and [pins](docs/chat-history-and-pins.md#pin-a-component) use it to find the component, so you can change the display title without renaming the key.
+Collect your schemas in an object keyed by component ID. Keep each ID stable: [saved messages](docs/chat-history-and-pins.md#resume-a-chat) and [pins](docs/chat-history-and-pins.md#pin-a-component) use it to find the component, so you can change the display title without renaming the key.
 
 ```ts
 // component-schemas.ts
@@ -231,16 +231,9 @@ export function Chat({ initialMessages }: { initialMessages?: IDIChatMessage[] }
               // Component is live and interactive
               if (part.isLive) return <part.component key={index} {...part.componentProps} />;
 
-              // Component is an entry in the chat history, show a compact summary
-              const output =
-                part.componentOutput === undefined
-                  ? undefined
-                  : part.outputSchema?.safeParse(part.componentOutput);
-              const summaryProps = {
-                componentInput: part.componentInput,
-                componentOutput: output?.success ? output.data : undefined,
-              };
-              return <part.componentSummary key={index} {...summaryProps} />;
+              return (
+                <part.componentSummary key={index} componentInput={part.componentInput} />
+              );
             })}
           </li>
         ))}

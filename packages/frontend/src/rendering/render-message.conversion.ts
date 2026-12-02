@@ -1,7 +1,6 @@
 import { type IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
 import { type ToolUIPart } from 'ai';
 
-
 import {
   getComponentInputSchema,
   type ComponentSchemas,
@@ -12,6 +11,7 @@ import {
   bindComponentActions,
   type ComponentActionRuntime,
 } from '../lifecycle/component-actions.js';
+import { canMutateComponentMessage } from '../lifecycle/component-message-mutation.js';
 import {
   getComponentIdFromToolType,
   isComponentToolPart,
@@ -58,7 +58,7 @@ const convertToolPartToRenderPart = <
   const initialInput = parsedInput.data;
   const metadata = readToolMetadata(part);
   const isLive = !metadata.closedAt;
-  // Keep live actions hidden until the assistant stream finishes.
+  // Don't expose live actions for snapshots that can't be edited.
   if (hideOpenComponents && isLive) return null;
   const effectiveInput =
     metadata.componentInputState === undefined
@@ -117,8 +117,10 @@ export const convertIDIChatMessagesToRenderMessages = <
   runtime: ComponentActionRuntime,
   hideOpenComponents: boolean
 ): IDIRenderMessage<Schemas>[] =>
-  messages.map(({ id, role, metadata, parts: originalParts }) => {
-    const parts = originalParts.flatMap(
+  messages.map((message) => {
+    const { id, role, metadata } = message;
+    const hideLive = hideOpenComponents || !canMutateComponentMessage(message);
+    const parts = message.parts.flatMap(
       (part): IDIRenderMessage<Schemas>['parts'] => {
         if (isComponentToolPart(part)) {
           const componentId = getComponentIdFromToolType(part.type);
@@ -136,7 +138,7 @@ export const convertIDIChatMessagesToRenderMessages = <
             componentId,
             part,
             runtime,
-            hideOpenComponents
+            hideLive
           );
           return renderPart ? [renderPart] : [];
         }

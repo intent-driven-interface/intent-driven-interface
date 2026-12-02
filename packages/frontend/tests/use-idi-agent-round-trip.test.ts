@@ -8,6 +8,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import {
   componentId,
+  componentSchemas,
   componentToolType,
   deferred,
   draftOutput,
@@ -84,9 +85,9 @@ it('streams a component from IDIAgent, sends its final result back to the model,
   const onMessageUpdate = vi.fn((message: IDIChatMessage) => {
     stored.set(message.id, message);
   });
-  const agent = new IDIAgent({ model, onMessageUpdate });
-  const { fetch, respond } = stubEndpoint((body) =>
-    agent.handleChatRequest(body)
+  const agent = new IDIAgent({ model, componentSchemas });
+  const { fetch, receiveBody } = stubEndpoint((request) =>
+    agent.handleChatRequest(request, { onMessageUpdate })
   );
   const { result, unmount } = renderIDI();
 
@@ -161,7 +162,7 @@ it('streams a component from IDIAgent, sends its final result back to the model,
     componentOutput: finalOutput,
   });
   expect(fetch).toHaveBeenCalledTimes(5);
-  expect(respond).toHaveBeenNthCalledWith(4, {
+  expect(receiveBody).toHaveBeenNthCalledWith(4, {
     message: expect.objectContaining({
       id: assistantMessage?.id,
       role: 'assistant',

@@ -46,6 +46,7 @@ export async function streamAgentTurn(
   }: AgentGenerationSettings & {
     instructions: string;
     tools: ToolSet;
+    abortSignal: AbortSignal;
   },
   publishAssistantMessage?: (message: IDIChatMessage) => Promise<void>,
   beforeStream?: () => Promise<void>

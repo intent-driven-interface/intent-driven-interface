@@ -45,10 +45,13 @@ test('keyboard navigation and landing-page destinations', async ({
   browserName,
 }) => {
   await page.goto('/');
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })
+  );
   await page.keyboard.press(nextControlKey(browserName));
-  await expect(
-    page.getByRole('link', { name: 'Skip to content' })
-  ).toBeFocused();
+  const skipLink = page.getByRole('link', { name: 'Skip to content' });
+  await expect(skipLink).toBeFocused();
+  await expect(skipLink).toBeInViewport();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
 

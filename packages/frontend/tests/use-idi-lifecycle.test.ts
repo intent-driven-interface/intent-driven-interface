@@ -39,7 +39,7 @@ afterEach(() => {
 it('keeps the draft live until close is acknowledged, then exposes the final output and follows up', async () => {
   const acknowledgment = deferred<Response>();
   const followUp = deferred<Response>();
-  const { fetch, respond } = controlledEndpoint();
+  const { fetch, receiveBody, respond } = controlledEndpoint();
   respond
     .mockReturnValueOnce(acknowledgment.promise)
     .mockReturnValueOnce(followUp.promise);
@@ -72,7 +72,7 @@ it('keeps the draft live until close is acknowledged, then exposes the final out
     ],
   };
   await waitFor(() =>
-    expect(respond).toHaveBeenCalledExactlyOnceWith({ message: finalSnapshot })
+    expect(receiveBody).toHaveBeenCalledExactlyOnceWith({ message: finalSnapshot })
   );
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(getComponent(result.current.messages)).toMatchObject({
@@ -89,7 +89,7 @@ it('keeps the draft live until close is acknowledged, then exposes the final out
     acknowledgment.resolve(new Response(null, { status: 204 }));
   });
   await waitFor(() =>
-    expect(respond).toHaveBeenNthCalledWith(
+    expect(receiveBody).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ messages: [finalSnapshot] })
     )
@@ -153,7 +153,7 @@ it('keeps the edited draft open and skips follow-up if the close update fails', 
 it('queues the final snapshot behind an in-flight draft update, even if the draft fails', async () => {
   const draftResponse = deferred<Response>();
   const closeResponse = deferred<Response>();
-  const { fetch, respond } = controlledEndpoint();
+  const { fetch, receiveBody, respond } = controlledEndpoint();
   respond
     .mockReturnValueOnce(draftResponse.promise)
     .mockReturnValueOnce(closeResponse.promise);
@@ -168,7 +168,7 @@ it('queues the final snapshot behind an in-flight draft update, even if the draf
   });
 
   await waitFor(() =>
-    expect(respond).toHaveBeenCalledExactlyOnceWith({
+    expect(receiveBody).toHaveBeenCalledExactlyOnceWith({
       message: {
         ...message,
         parts: [
@@ -192,7 +192,7 @@ it('queues the final snapshot behind an in-flight draft update, even if the draf
     draftResponse.resolve(new Response(null, { status: 500 }));
   });
   await waitFor(() =>
-    expect(respond).toHaveBeenNthCalledWith(2, {
+    expect(receiveBody).toHaveBeenNthCalledWith(2, {
       message: {
         ...message,
         parts: [

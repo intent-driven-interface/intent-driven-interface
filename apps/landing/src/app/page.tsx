@@ -300,7 +300,7 @@ export default function LandingPage() {
     <>
       <a
         href={`#${mainContentId}`}
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:bg-paper focus:p-3"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-paper focus:p-3"
       >
         Skip to content
       </a>

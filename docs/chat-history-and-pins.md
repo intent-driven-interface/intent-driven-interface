@@ -52,12 +52,21 @@ To pin a chat component, save `part.componentId` and the current input (`part.co
 import { getCurrentUser } from './auth';
 import { db } from './db';
 import { chatPins } from './db/schema';
+import { getComponentInputSchema, type ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import { componentSchemas } from './component-schemas';
 
-export async function savePin(componentId: string, input: object): Promise<void> {
+const schemas: ComponentSchemas = componentSchemas;
+
+export async function savePin(componentId: string, input: unknown): Promise<void> {
   const user = await getCurrentUser(); // Read the signed-in user from the server session.
   if (!user) throw new Error('Sign in to save a pin');
 
-  await db.insert(chatPins).values({ userId: user.id, componentId, input });
+  const component = Object.hasOwn(schemas, componentId) ? schemas[componentId] : undefined;
+  if (!component || component.disableStandaloneOpen) throw new Error('Component cannot be pinned');
+  const parsed = getComponentInputSchema(component).safeParse(input);
+  if (!parsed.success) throw new Error('Invalid pin input');
+
+  await db.insert(chatPins).values({ userId: user.id, componentId, input: parsed.data });
 }
 ```
 
@@ -81,7 +90,7 @@ function renderPinButton(part: {
 
 ### Show and reopen pins
 
-To reopen a pin, call `openComponent` from `useIDI` with the saved component ID and input. This opens a new instance in the chat without calling the model.
+To reopen a pin, narrow the stored ID to a supported component and validate its input before calling `openComponent` from `useIDI`. This opens a new instance in the chat without calling the model. This example uses the `expenses` component from the setup guide; use one branch per supported ID to keep each summary paired with its input type.
 
 ```tsx
 import { getComponentInputSchema } from '@intent-driven-interface/backend/component-schemas';
@@ -91,14 +100,8 @@ const pins = usePins();
 const pinsList = (
   <ul>
     {pins.map(({ id, componentId, input }) => {
-      const componentSchema = componentSchemas[componentId];
-      if (!componentSchema) return null;
-      if ('disableStandaloneOpen' in componentSchema && componentSchema.disableStandaloneOpen) {
-        console.error(`Standalone opening is disabled for ${componentId}.`);
-        return null;
-      }
-
-      const savedInput = getComponentInputSchema(componentSchema).safeParse(input);
+      if (componentId !== 'expenses') return null;
+      const savedInput = getComponentInputSchema(componentSchemas[componentId]).safeParse(input);
       if (!savedInput.success) {
         console.error(`Saved input is invalid for ${componentId}.`);
         return null;

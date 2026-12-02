@@ -6,12 +6,13 @@ import {
   mkdtemp,
   readFile,
   readlink,
+  realpath,
   rm,
   symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import process from 'node:process';
 import { afterAll, beforeAll, test } from 'vitest';
 
@@ -127,11 +128,39 @@ afterAll(async () => {
     await rm(temporaryDirectory, { recursive: true, force: true });
 });
 
-test('links both installed skills by default and leaves the links in place on rerun', async () => {
+test('links both installed skills with reachable guides and preserves the links on rerun', async () => {
   const project = await installSkills();
 
   assertExit(addSkills(project));
   const linkInodes = await assertSkillsLinked(project, defaultSkillsPath);
+
+  for (const skillName of skillNames) {
+    const linkedSkillFile = join(
+      project,
+      defaultSkillsPath,
+      skillName,
+      'SKILL.md'
+    );
+    // Guide links are relative to the installed skill, not the agent directory.
+    const installedSkillFile = await realpath(linkedSkillFile);
+    const skillMarkdown = await readFile(installedSkillFile, 'utf8');
+    const guideLinks = skillMarkdown.matchAll(
+      /\]\((\.\.?\/[^#)\s]+\.md)(?:#[^)\s]+)?\)/g
+    );
+    const guidePaths = new Set(
+      Array.from(guideLinks, ([, guidePath]) => guidePath)
+    );
+    assert.ok(
+      guidePaths.size > 0,
+      `${skillName} should link to packaged guides`
+    );
+    for (const guidePath of guidePaths) {
+      await assert.doesNotReject(
+        readFile(join(dirname(installedSkillFile), guidePath)),
+        `${skillName} links to a missing or unreadable guide: ${guidePath}`
+      );
+    }
+  }
 
   assertExit(addSkills(project));
   assert.deepEqual(

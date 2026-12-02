@@ -2,13 +2,16 @@ import type {
   IDIChatMessage,
   UIToolMetadata,
 } from '@intent-driven-interface/backend/api-contracts';
+import {
+  defineComponentSchema,
+  schema,
+} from '@intent-driven-interface/backend/component-schemas';
 import { renderHook } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 
 import {
-  defineIDIComponent,
+  defineComponent,
   type IDIRenderMessage,
-  schema,
   useIDI,
 } from '../src/index.js';
 
@@ -20,10 +23,15 @@ export const editedInput = { title: 'Edited title' };
 export const draftOutput = { note: 'Draft note' };
 export const finalOutput = { note: 'Saved note' };
 
-const components = {
-  [componentId]: defineIDIComponent({
-    inputSchema: schema.object({ title: schema.string() }),
-    outputSchema: schema.object({ note: schema.string() }),
+const noteEditorSchema = defineComponentSchema({
+  inputSchema: schema.object({ title: schema.string() }),
+  outputSchema: schema.object({ note: schema.string() }),
+});
+
+export const componentSchemas = { [componentId]: noteEditorSchema };
+
+export const components = {
+  [componentId]: defineComponent<typeof noteEditorSchema>({
     component: () => null,
     componentSummary: () => null,
   }),
@@ -55,10 +63,12 @@ export function openComponentMessage(
 }
 
 export function renderIDI(initialMessages?: IDIChatMessage[]) {
-  return renderHook(() => useIDI({ backend, components, initialMessages }));
+  return renderHook(() =>
+    useIDI({ backend, componentSchemas, components, initialMessages })
+  );
 }
 
-type RenderMessages = IDIRenderMessage<typeof components>[];
+type RenderMessages = IDIRenderMessage<typeof componentSchemas>[];
 
 export function renderParts(messages: RenderMessages) {
   return messages.flatMap(({ parts }) => parts);
@@ -74,9 +84,10 @@ export function getComponent(messages: RenderMessages) {
 }
 
 export function stubEndpoint(
-  handleRequest: (body: unknown) => Response | Promise<Response>
+  handleRequest: (request: Request) => Response | Promise<Response>
 ) {
   const respond = vi.fn(handleRequest);
+  const receiveBody = vi.fn<(body: unknown) => void>();
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const request = new Request(input, init);
     expect(request.url).toBe(backend.url);
@@ -85,11 +96,11 @@ export function stubEndpoint(
       backend.requestHeaders.Authorization
     );
     expect(request.headers.get('content-type')).toContain('application/json');
-    const body: unknown = await request.json();
-    return respond(body);
+    receiveBody(await request.clone().json());
+    return respond(request);
   });
   vi.stubGlobal('fetch', fetch);
-  return { fetch, respond };
+  return { fetch, receiveBody, respond };
 }
 
 export function deferred<Value>() {

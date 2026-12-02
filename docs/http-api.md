@@ -1,6 +1,6 @@
 # HTTP API
 
-[`useIDI`](../README.md#4-connect-and-render-the-conversation) sends both POST shapes to `backend.url` with `backend.requestHeaders` if configured. Pass the incoming `Request` directly to [`agent.handleChatRequest(request)`](../README.md#2-create-a-server-endpoint) and return its `Response`. The agent reads and validates the body; your route does not need to parse JSON or catch errors.
+[`useIDI`](../README.md#4-connect-and-render-the-conversation) sends both POST shapes to `backend.url` with `backend.requestHeaders` if configured. Pass the incoming `Request` directly to [`agent.handleChatRequest(request, { onMessageUpdate })`](../README.md#2-create-a-server-endpoint) and return its `Response`. The agent reads and validates the body; your route does not need to parse JSON or catch errors.
 
 ## Generate a reply
 

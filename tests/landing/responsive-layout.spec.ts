@@ -76,14 +76,16 @@ test('320px phone layout keeps page content in view and code scrolls locally', a
   await page.goto('/');
   await expectResponsiveLayout(page, narrowPhoneWidth);
 
-  const code = page.getByLabel('Bookings component example');
-  await expectUnclipped(code);
-  const scrollArea = await code.evaluate((element) => ({
-    overflowX: getComputedStyle(element).overflowX,
-    overflowWidth: element.scrollWidth - element.clientWidth,
-  }));
-  expect(['auto', 'scroll']).toContain(scrollArea.overflowX);
-  expect(scrollArea.overflowWidth).toBeGreaterThan(0);
+  for (const filename of ['bookings.schema.ts', 'bookings.tsx']) {
+    const code = page.getByRole('region', { name: filename });
+    await expectUnclipped(code);
+    const scrollArea = await code.evaluate((element) => ({
+      overflowX: getComputedStyle(element).overflowX,
+      overflowWidth: element.scrollWidth - element.clientWidth,
+    }));
+    expect(['auto', 'scroll']).toContain(scrollArea.overflowX);
+    expect(scrollArea.overflowWidth).toBeGreaterThan(0);
+  }
 });
 
 test('phone rotation switches the pinned sidebar without losing the preview', async ({

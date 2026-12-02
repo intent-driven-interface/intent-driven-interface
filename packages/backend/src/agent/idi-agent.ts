@@ -121,6 +121,7 @@ export class IDIAgent {
           ...this.generationSettings,
           instructions: this.instructions,
           tools: this.tools,
+          abortSignal: request.signal,
         },
         onMessageUpdate ? publishUpdate : undefined,
         onMessageUpdate && latest?.role === 'user' && !hasStreamingParts(latest)
