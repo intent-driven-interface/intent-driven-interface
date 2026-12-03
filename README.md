@@ -300,6 +300,7 @@ An explicit `closeComponent()` normally starts another model turn after acknowle
 
 ## Guides and reference
 
+- [Glossary](docs/GLOSSARY.md) — Shared terms for code, documentation, and UI copy.
 - [Chat history and pins](docs/chat-history-and-pins.md) — Save and resume conversations and let users pin components.
 - [Follow-up components](docs/follow-up-components.md) — Chain components and control how they can open.
 - [HTTP API](docs/http-api.md) — See what starts a reply, what saves a component change, and which errors the endpoint returns.
