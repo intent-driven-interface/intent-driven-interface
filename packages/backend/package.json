@@ -1,6 +1,6 @@
 {
   "name": "@intent-driven-interface/backend",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "license": "MIT",
   "homepage": "https://github.com/futuristic-digital/intent-driven-interface#set-up-idi",
   "type": "module",
@@ -43,6 +43,14 @@
     "@futuristic.digital/logger": "^0.1.1",
     "ai": "^7.0.187",
     "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@intent-driven-interface/frontend": "0.3.2",
+    "@intent-driven-interface/skills": "0.3.2"
+  },
+  "peerDependenciesMeta": {
+    "@intent-driven-interface/frontend": { "optional": true },
+    "@intent-driven-interface/skills": { "optional": true }
   },
   "devDependencies": {
     "@types/node": "^22",

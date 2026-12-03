@@ -1,6 +1,6 @@
 {
   "name": "@intent-driven-interface/skills",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Agent skills for Intent Driven Interface integration and component authoring.",
   "license": "MIT",
   "homepage": "https://github.com/futuristic-digital/intent-driven-interface#add-skills-to-your-coding-agent",
@@ -21,6 +21,14 @@
     "clean": "rm -rf dist",
     "prepack": "turbo run build --filter=@intent-driven-interface/skills",
     "lint": "eslint ."
+  },
+  "peerDependencies": {
+    "@intent-driven-interface/backend": "0.3.2",
+    "@intent-driven-interface/frontend": "0.3.2"
+  },
+  "peerDependenciesMeta": {
+    "@intent-driven-interface/backend": { "optional": true },
+    "@intent-driven-interface/frontend": { "optional": true }
   },
   "engines": {
     "node": ">=22"
