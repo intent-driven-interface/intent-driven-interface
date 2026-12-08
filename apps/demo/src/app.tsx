@@ -17,6 +17,8 @@ import { ChatInput } from './ui/chat-input';
 import { PinnedComponentsPanel } from './ui/pinned-components-panel';
 import {
   defineInitialMessages,
+  type IDIBackend,
+  type IDIChatMessage,
   useIDI,
 } from '@intent-driven-interface/frontend';
 import { componentSchemas } from './components/idi/component-schemas';
@@ -29,7 +31,9 @@ import {
   type PinDemoComponent,
 } from './components/idi/pinned-component';
 
-const backend = { url: `${process.env.NEXT_PUBLIC_DEMO_BASE_PATH}/api/idi` };
+const demoBackend = {
+  url: `${process.env.NEXT_PUBLIC_DEMO_BASE_PATH}/api/idi`,
+};
 
 const welcomeMessages = defineInitialMessages([
   {
@@ -51,14 +55,30 @@ function subscribeToDesktopViewport(onChange: () => void) {
 const getDesktopViewport = () => window.matchMedia(desktopQuery).matches;
 const getServerViewport = () => false;
 
-export function App() {
+export type AppProps = {
+  backend?: IDIBackend;
+  /** Seed messages for a fresh chat. Omit to use the demo welcome message. */
+  initialMessages?: IDIChatMessage[];
+  /** Disable to keep pins in memory without reading or writing browser storage. */
+  persistPins?: boolean;
+};
+
+export function App({
+  backend = demoBackend,
+  initialMessages = welcomeMessages,
+  persistPins = true,
+}: AppProps) {
   const isDesktop = useSyncExternalStore(
     subscribeToDesktopViewport,
     getDesktopViewport,
     getServerViewport
   );
-  const [pinnedComponents, setPinnedComponents] = useState(readDemoPins);
-  useEffect(() => saveDemoPins(pinnedComponents), [pinnedComponents]);
+  const [pinnedComponents, setPinnedComponents] = useState(() =>
+    persistPins ? readDemoPins() : []
+  );
+  useEffect(() => {
+    if (persistPins) saveDemoPins(pinnedComponents);
+  }, [persistPins, pinnedComponents]);
   const pinnedIds = useMemo(
     () => new Set(pinnedComponents.map(({ id }) => id)),
     [pinnedComponents]
@@ -69,7 +89,9 @@ export function App() {
   const [isSidebarOpenOnDesktop, setIsSidebarOpenOnDesktop] = useState(false);
   const [isSidebarOpenOnMobile, setIsSidebarOpenOnMobile] = useState(false);
   const isMobileSidebarOpen = !isDesktop && isSidebarOpenOnMobile;
-  const isSidebarOpen = isDesktop ? isSidebarOpenOnDesktop : isMobileSidebarOpen;
+  const isSidebarOpen = isDesktop
+    ? isSidebarOpenOnDesktop
+    : isMobileSidebarOpen;
 
   function toggleSidebar() {
     if (isDesktop) setIsSidebarOpenOnDesktop((open) => !open);
@@ -85,7 +107,7 @@ export function App() {
     backend,
     componentSchemas,
     components,
-    initialMessages: welcomeMessages,
+    initialMessages,
   });
 
   /** Reveal the new pin using the current viewport. */
@@ -120,7 +142,7 @@ export function App() {
 
   return (
     <main
-      className="flex h-dvh flex-col overflow-hidden bg-background"
+      className="flex h-full flex-col overflow-hidden bg-background"
       onKeyDown={(event) => {
         if (
           event.key !== 'Escape' ||

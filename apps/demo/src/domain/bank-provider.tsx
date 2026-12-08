@@ -5,8 +5,14 @@ import type { TransferRequest, TransferResult } from './bank';
 import { BankContext } from './bank-context';
 import { createBankSeed } from './bank-seed';
 
-export function BankProvider({ children }: { children: ReactNode }) {
-  const [bank, setBank] = useState(createBankSeed);
+export function BankProvider({
+  children,
+  initialBank,
+}: {
+  children: ReactNode;
+  initialBank?: ReturnType<typeof createBankSeed>;
+}) {
+  const [bank, setBank] = useState(() => initialBank ?? createBankSeed());
   // Track committed transfers immediately, even when React batches the renders.
   const latestBank = useRef(bank);
 

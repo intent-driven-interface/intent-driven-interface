@@ -1,0 +1,63 @@
+import { defineScenarios } from '@intent-driven-interface/testing';
+import { componentSchemas } from '../../components/idi/component-schemas';
+import { PURCHASE_DETAILS_COMPONENT_ID } from '../../components/idi/purchase-details.schema';
+import { PURCHASE_MAP_COMPONENT_ID } from '../../components/idi/purchase-map.schema';
+import { SPENDING_COMPONENT_ID } from '../../components/idi/spending.schema';
+import {
+  TRANSFER_COMPONENT_ID,
+  transferSchema,
+} from '../../components/idi/transfer.schema';
+import { CHECKING_ACCOUNT_ID, SAVINGS_ACCOUNT_ID } from '../../domain/bank';
+
+export function createDemoScenarios(knownPurchaseId: string) {
+  return defineScenarios(componentSchemas, {
+    [SPENDING_COMPONENT_ID]: {
+      'all-categories': {
+        name: 'All categories this month',
+        input: { category: null, month: 'thisMonth' },
+      },
+      'last-month-groceries': {
+        name: 'Groceries last month',
+        input: { category: 'groceries', month: 'lastMonth' },
+      },
+    },
+    [PURCHASE_MAP_COMPONENT_ID]: {
+      'all-categories': {
+        name: 'All locations this month',
+        input: { category: null, month: 'thisMonth' },
+      },
+      'last-month-groceries': {
+        name: 'Grocery locations last month',
+        input: { category: 'groceries', month: 'lastMonth' },
+      },
+    },
+    [PURCHASE_DETAILS_COMPONENT_ID]: {
+      known: {
+        name: 'Known purchase',
+        input: { purchaseId: knownPurchaseId },
+      },
+      missing: {
+        name: 'Missing purchase',
+        input: { purchaseId: 'purchase-not-found' },
+      },
+    },
+    [TRANSFER_COMPONENT_ID]: {
+      blank: {
+        name: 'Blank transfer',
+        input: transferSchema.inputExamples[1],
+      },
+      prefilled: {
+        name: 'Prefilled transfer',
+        input: transferSchema.inputExamples[0],
+      },
+      'insufficient-funds': {
+        name: 'Insufficient funds',
+        input: {
+          fromAccountId: CHECKING_ACCOUNT_ID,
+          toAccountId: SAVINGS_ACCOUNT_ID,
+          amountCents: 300_000,
+        },
+      },
+    },
+  });
+}

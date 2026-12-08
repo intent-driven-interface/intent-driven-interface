@@ -14,6 +14,7 @@
   "dependencies": {
     "@intent-driven-interface/backend": "0.3.2",
     "@intent-driven-interface/frontend": "0.3.2",
+    "@intent-driven-interface/testing": "0.3.2",
     "@radix-ui/react-slot": "^1.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

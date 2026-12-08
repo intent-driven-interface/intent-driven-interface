@@ -4,4 +4,3 @@
 - Keep the framework host-agnostic. Auth, credentials, persistence adapters, domain components, and app-specific prompts belong in host apps. Use `apps/demo` as the integration example, not as a dependency of the packages. Keep `apps/landing` a scripted showcase without live service dependencies.
 
 - Run workspace checks from the root with `npm run lint` and `npm run type-check`. Package consumers resolve `dist/`; use `npm run build:packages` to refresh those outputs for local consumption.
-˝

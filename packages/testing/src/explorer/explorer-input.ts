@@ -1,0 +1,86 @@
+import type { IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
+import { schema as z } from '@intent-driven-interface/backend/component-schemas';
+import { buildScenarioMessages } from '../scenarios.js';
+import type { ExplorerComponent } from './explorer-selection.js';
+
+/** A validation message, attached to a top-level input key when it has one. */
+export type InputIssue = {
+  field: string | null;
+  path: string;
+  message: string;
+};
+
+type ValidationResult =
+  | { ok: true; initialMessages: IDIChatMessage[] }
+  | { ok: false; issues: InputIssue[] };
+
+export function formatPath(path: readonly PropertyKey[]): string {
+  return path.reduce<string>((formatted, key) => {
+    if (typeof key === 'number') return `${formatted}[${key}]`;
+    const name = String(key);
+    return /^[A-Za-z_$][\w$]*$/.test(name)
+      ? `${formatted}.${name}`
+      : `${formatted}[${JSON.stringify(name)}]`;
+  }, '$');
+}
+
+function issueAt(path: readonly PropertyKey[], message: string): InputIssue {
+  const [field] = path;
+  return {
+    field: typeof field === 'string' ? field : null,
+    path: formatPath(path),
+    message,
+  };
+}
+
+export function formatInput(input: unknown): string {
+  try {
+    return JSON.stringify(input, null, 2) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function parseDraft(
+  draft: string
+): { ok: true; input: unknown } | { ok: false; issues: InputIssue[] } {
+  try {
+    return { ok: true, input: JSON.parse(draft) };
+  } catch (error) {
+    const message = error instanceof Error ? ` ${error.message}` : '';
+    return { ok: false, issues: [issueAt([], `Invalid JSON.${message}`)] };
+  }
+}
+
+export function validateInput(
+  component: ExplorerComponent,
+  input: unknown
+): ValidationResult {
+  try {
+    const initialMessages = buildScenarioMessages(
+      component.id,
+      component.schema,
+      input
+    );
+    return { ok: true, initialMessages };
+  } catch (error) {
+    const issues =
+      error instanceof z.ZodError
+        ? error.issues.flatMap((issue) =>
+            issue.code === 'unrecognized_keys'
+              ? issue.keys.map((key) =>
+                  issueAt([...issue.path, key], 'Unrecognized key')
+                )
+              : issueAt(issue.path, issue.message)
+          )
+        : [
+            issueAt(
+              [],
+              error instanceof Error
+                ? error.message
+                : 'Could not validate this input.'
+            ),
+          ];
+    return { ok: false, issues };
+  }
+}

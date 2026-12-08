@@ -300,6 +300,7 @@ An explicit `closeComponent()` normally starts another model turn after acknowle
 
 ## Guides and reference
 
+- [Preview and test components](docs/component-previews.md) — Browse scenarios or try custom inputs inside your app’s chat without a model.
 - [Glossary](docs/GLOSSARY.md) — Shared terms for code, documentation, and UI copy.
 - [Chat history and pins](docs/chat-history-and-pins.md) — Save and resume conversations and let users pin components.
 - [Follow-up components](docs/follow-up-components.md) — Chain components and control how they can open.

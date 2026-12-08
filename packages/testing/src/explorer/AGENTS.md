@@ -1,0 +1,4 @@
+- Keep all explorer styles in `explorer-styles.ts`, neutral so they never compete with the host's design.
+- Use only grayscale; mark actionable elements with the primary fade. Read [color-guide.md](color-guide.md) before any color change.
+- Prefix classes and custom properties with `idi-component-explorer` / `--idi-explorer-`, and define class names once in `explorerClasses`.
+- Never style inside the chat area; host components render there with their own design.

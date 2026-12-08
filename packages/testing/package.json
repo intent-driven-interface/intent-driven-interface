@@ -1,0 +1,57 @@
+{
+  "name": "@intent-driven-interface/testing",
+  "version": "0.3.2",
+  "description": "Typed IDI component scenarios, a model-free test endpoint, and a React component explorer.",
+  "license": "MIT",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./explorer": {
+      "types": "./dist/explorer/index.d.ts",
+      "default": "./dist/explorer/index.js"
+    }
+  },
+  "scripts": {
+    "build": "npm run clean && tsc",
+    "dev": "tsc --watch --preserveWatchOutput",
+    "clean": "rm -rf dist",
+    "prepack": "turbo run build --filter=@intent-driven-interface/testing",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ai": "^7.0.187"
+  },
+  "peerDependencies": {
+    "@intent-driven-interface/backend": "0.3.2",
+    "@intent-driven-interface/frontend": "0.3.2",
+    "react": "^19.2.4"
+  },
+  "peerDependenciesMeta": {
+    "@intent-driven-interface/frontend": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@intent-driven-interface/backend": "0.3.2",
+    "@intent-driven-interface/frontend": "0.3.2",
+    "@types/react": "^19",
+    "react": "^19.3.1",
+    "typescript": "^5"
+  }
+}

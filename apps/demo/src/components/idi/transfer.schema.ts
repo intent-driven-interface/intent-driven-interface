@@ -19,6 +19,8 @@ const outputSchema = schema.discriminatedUnion('status', [
 
 export type TransferOutcome = schema.infer<typeof outputSchema>;
 
+export const TRANSFER_COMPONENT_ID = 'transfer';
+
 export const transferSchema = defineComponentSchema({
   title: 'Transfer',
   description:

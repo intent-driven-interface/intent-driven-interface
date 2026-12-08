@@ -9,6 +9,10 @@ Future Bank shows how [Intent-Driven Interface](../../README.md) turns a request
 3. For the interactive map, set `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` in the same file to a public Mapbox token. The browser requests map tiles from Mapbox. If the map is unavailable or no token is set, you can still browse the same purchases in the location list.
 4. Run `npm run dev:demo` from the root and open `/demo` on the printed local URL (normally [localhost:3000/demo](http://localhost:3000/demo)).
 
+## Preview a component
+
+Open `/demo/idi` on the same server and choose a scenario. Change the input with the controls above the chat, or select **JSON** to edit it directly; each valid change restarts the chat. The explorer uses the real Future Bank chat with a separate, model-free endpoint; it does not need `AI_GATEWAY_API_KEY`. **Reset** restarts the chat with fresh bank balances and in-memory pins. The address bar links to the current named scenario. Try [Prefilled transfer](http://localhost:3000/demo/idi?component=transfer&scenario=prefilled) on the default port.
+
 ## Try it
 
 - **“How much did I spend on groceries this month?”** See the total and the purchases behind it. Choose **View purchase map** to see those purchases by location without changing your filters.
