@@ -12,12 +12,12 @@ Use `field`, `surface`, `emphasis`, `border`, `text`, `muted`, and `placeholder`
 
 Derive every step from `primary` (black in light, white in dark) with `color-mix()`. Use the fade only on elements the user can click, type into, or focus; give stronger engagement a stronger step:
 
-| Token | Strength | Use |
-|---|---|---|
-| `primary-hover` | 8% wash | Hover background |
-| `primary-selected` | 14% wash | Selected or current item background |
-| `primary-control` | 55% | Resting control border |
-| `primary` | 100% | Actionable text and icons, pressed fill, focus ring |
+| Token              | Strength | Use                                                 |
+| ------------------ | -------- | --------------------------------------------------- |
+| `primary-hover`    | 8% wash  | Hover background                                    |
+| `primary-selected` | 14% wash | Selected or current item background                 |
+| `primary-control`  | 55%      | Resting control border                              |
+| `primary`          | 100%     | Actionable text and icons, pressed fill, focus ring |
 
 Drop disabled controls back to neutral: `placeholder` text, `border` outline.
 

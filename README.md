@@ -64,7 +64,7 @@ Use Node.js 22+ and React 19.2.4+ and install the IDI packages:
 npm install @intent-driven-interface/frontend @intent-driven-interface/backend react@^19.2.4
 ```
 
-*Your app owns authentication, storage, domain data, and the React UI. IDI manages the active conversation in the browser, streams model responses, and lets the model choose from the components your app registers.*
+_Your app owns authentication, storage, domain data, and the React UI. IDI manages the active conversation in the browser, streams model responses, and lets the model choose from the components your app registers._
 
 ### 1. Create component schemas
 
@@ -74,7 +74,10 @@ Say a user asks, “Show my expenses for April 2026.” The model can pick the `
 
 ```ts
 // expenses.schema.ts
-import { defineComponentSchema, schema } from '@intent-driven-interface/backend/component-schemas';
+import {
+  defineComponentSchema,
+  schema,
+} from '@intent-driven-interface/backend/component-schemas';
 
 export const expensesSchema = defineComponentSchema({
   title: 'Show expenses',
@@ -211,7 +214,11 @@ import { useIDI, type IDIChatMessage } from '@intent-driven-interface/frontend';
 import { componentSchemas } from './component-schemas';
 import { components } from './components';
 
-export function Chat({ initialMessages }: { initialMessages?: IDIChatMessage[] }) {
+export function Chat({
+  initialMessages,
+}: {
+  initialMessages?: IDIChatMessage[];
+}) {
   const { messages, sendMessage, status, error } = useIDI({
     componentSchemas,
     components,
@@ -223,16 +230,23 @@ export function Chat({ initialMessages }: { initialMessages?: IDIChatMessage[] }
     <>
       <ul>
         {messages.map((message) => (
-          <li key={message.id} className={message.role === 'user' ? 'right' : 'left'}>
+          <li
+            key={message.id}
+            className={message.role === 'user' ? 'right' : 'left'}
+          >
             {message.parts.map((part, index) => {
               if (part.type === 'text') return part.text;
               if (part.type !== 'render-component') return null;
 
               // Component is live and interactive
-              if (part.isLive) return <part.component key={index} {...part.componentProps} />;
+              if (part.isLive)
+                return <part.component key={index} {...part.componentProps} />;
 
               return (
-                <part.componentSummary key={index} componentInput={part.componentInput} />
+                <part.componentSummary
+                  key={index}
+                  componentInput={part.componentInput}
+                />
               );
             })}
           </li>
@@ -269,7 +283,7 @@ const { messages, sendMessage, status, openComponent } = useIDI({
 });
 
 ...
-  
+
 {!part.disableStandaloneOpen && (
   <button
     type="button"
