@@ -17,7 +17,7 @@ export const scenarios = defineScenarios(componentSchemas, {
 });
 ```
 
-Each entry contains `name`, `input`, and ready-to-use `initialMessages`. Inputs must be JSON values accepted by the component's input schema. `defineScenarios` validates named inputs when building the catalog. No scenario is required for a component to appear in the explorer.
+Each entry contains `name`, `input`, and ready-to-use `initialMessages`: a closed copy of the component showing its summary, a user message, and then the live component. Inputs must be JSON values accepted by the component's input schema. `defineScenarios` validates named inputs when building the catalog. No scenario is required for a component to appear in the explorer.
 
 ## 2. Mount one explorer page
 

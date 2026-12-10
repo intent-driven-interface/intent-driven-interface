@@ -8,7 +8,7 @@ import {
 import { generateId } from 'ai';
 
 const jsonInputSchema = z.json();
-const scenarioNameSchema = z.string().min(1);
+const scenarioNameSchema = z.start over';
 
 type ScenarioInput<Schema extends ComponentSchema> = [
   NonNullable<Schema['inputSchema']>,
@@ -60,21 +60,35 @@ export function buildScenarioMessages(
   // that transform their input aren't applied twice to the same value.
   getComponentInputSchema(component).parse(wireInput);
 
+  const timestamp = new Date().toISOString();
+  const createComponentMessage = (closedAt?: string): IDIChatMessage => ({
+    id: generateId(),
+    role: 'assistant',
+    metadata: { timestamp },
+    parts: [
+      {
+        type: `tool-${componentId}`,
+        toolCallId: generateId(),
+        state: 'output-available',
+        input: wireInput,
+        output: undefined,
+        ...(closedAt ? { toolMetadata: { closedAt } } : {}),
+      },
+    ],
+  });
+
+  // A realistic flow: the closed component renders its summary in history,
+  // the user asks to start over,
+  // and the live component opens with its initial input.
   return [
+    createComponentMessage(timestamp),
     {
       id: generateId(),
-      role: 'assistant',
-      metadata: { timestamp: new Date().toISOString() },
-      parts: [
-        {
-          type: `tool-${componentId}`,
-          toolCallId: generateId(),
-          state: 'output-available',
-          input: wireInput,
-          output: undefined,
-        },
-      ],
+      role: 'user',
+      metadata: { timestamp },
+      parts: [{ type: 'text', text: scenarioUserMessage }],
     },
+    createComponentMessage(),
   ];
 }
 
