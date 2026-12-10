@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "next dev --webpack --port \"$LANDING_PORT\"",
     "build": "next build --webpack",
-    "start": "next start --port 3001",
-    "lint": "eslint src",
+    "start": "next start",
+    "lint": "eslint src tests playwright.config.ts",
+    "test:e2e": "playwright test",
     "type-check": "next typegen && tsc --noEmit",
     "clean": "rm -rf .next tsconfig.tsbuildinfo"
   },

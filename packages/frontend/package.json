@@ -45,6 +45,7 @@
     "@intent-driven-interface/backend": "0.3.2",
     "@types/node": "^22",
     "@types/react": "^19",
+    "packed-consumer": "*",
     "react": "^19.3.1",
     "typescript": "^5"
   }

@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import process from 'node:process';
+import { createPackedConsumer } from 'packed-consumer';
 import { afterAll, beforeAll, test } from 'vitest';
 
 import manifest from '../package.json' with { type: 'json' };
@@ -23,7 +24,7 @@ const skillNames = ['idi-setup', 'idi-components'];
 const defaultSkillsPath = '.agents/skills';
 const projectManifest = '{"private":true}\n';
 let temporaryDirectory;
-let tarball;
+const consumers = [];
 
 function runCommand(cwd, command, args) {
   const result = spawnSync(command, args, {
@@ -60,22 +61,10 @@ function addSkills(projectDirectory, ...args) {
   );
 }
 
-async function installSkills() {
-  const projectDirectory = await mkdtemp(join(temporaryDirectory, 'project-'));
-  await writeFile(join(projectDirectory, 'package.json'), projectManifest);
-  assertExit(
-    runNpm(
-      projectDirectory,
-      'install',
-      '--save-dev',
-      '--ignore-scripts',
-      '--no-audit',
-      '--no-fund',
-      '--no-package-lock',
-      tarball
-    )
-  );
-  return projectDirectory;
+function installSkills() {
+  const consumer = createPackedConsumer({ packages: ['skills'] });
+  consumers.push(consumer);
+  return consumer.directory;
 }
 
 async function assertSkillsLinked(
@@ -109,27 +98,16 @@ async function assertSkillsLinked(
 
 beforeAll(async () => {
   temporaryDirectory = await mkdtemp(join(tmpdir(), 'idi-skills-cli-'));
-  // Exercise the npm file list without running the workspace build in prepack.
-  const result = runNpm(
-    join(import.meta.dirname, '..'),
-    'pack',
-    '--ignore-scripts',
-    '--json',
-    '--pack-destination',
-    temporaryDirectory
-  );
-  assertExit(result);
-  const [packed] = JSON.parse(result.stdout);
-  tarball = join(temporaryDirectory, packed.filename);
 });
 
 afterAll(async () => {
+  for (const consumer of consumers) consumer.dispose();
   if (temporaryDirectory)
     await rm(temporaryDirectory, { recursive: true, force: true });
 });
 
 test('links both installed skills with reachable guides and preserves the links on rerun', async () => {
-  const project = await installSkills();
+  const project = installSkills();
 
   assertExit(addSkills(project));
   const linkInodes = await assertSkillsLinked(project, defaultSkillsPath);
@@ -170,7 +148,7 @@ test('links both installed skills with reachable guides and preserves the links 
 });
 
 test('links only the selected agent directories in a project with a hoisted install', async () => {
-  const installDirectory = await installSkills();
+  const installDirectory = installSkills();
   const project = join(installDirectory, 'nested-project');
   await mkdir(project);
   await writeFile(join(project, 'package.json'), projectManifest);
@@ -204,7 +182,7 @@ test('links only the selected agent directories in a project with a hoisted inst
 });
 
 test('rejects an unknown agent before creating links for valid agents', async () => {
-  const project = await installSkills();
+  const project = installSkills();
 
   const result = addSkills(project, '--agent', 'default,unknown');
   assertExit(result, 1);
@@ -216,7 +194,7 @@ test('rejects an unknown agent before creating links for valid agents', async ()
 
 for (const conflict of ['directory', 'dangling symlink']) {
   test(`refuses to replace an existing ${conflict}`, async () => {
-    const project = await installSkills();
+    const project = installSkills();
     const skillsDirectory = join(project, defaultSkillsPath);
     const destination = join(skillsDirectory, skillNames[0]);
     const localSkill = 'User-authored skill\n';

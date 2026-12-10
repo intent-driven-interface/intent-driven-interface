@@ -6,6 +6,7 @@
   "type": "module",
   "workspaces": [
     "apps/*",
+    "libs/*",
     "packages/*"
   ],
   "scripts": {
@@ -18,8 +19,8 @@
     "build:packages": "turbo run build --filter='./packages/*'",
     "pretest": "npm run build:packages",
     "test": "vitest run",
-    "test:landing": "playwright test --config=tests/landing/playwright.config.ts",
-    "lint": "turbo run lint && eslint tests",
+    "test:landing": "npm run test:e2e --workspace=landing --",
+    "lint": "turbo run lint",
     "clean": "turbo run clean",
     "type-check": "turbo run type-check",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,css,scss,md}\"",

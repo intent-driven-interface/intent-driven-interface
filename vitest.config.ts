@@ -8,7 +8,7 @@ export default defineConfig({
       'apps/demo/src/**/*.test.{ts,tsx}',
       'packages/*/src/**/*.test.ts',
       'packages/*/tests/**/*.test.{ts,mjs}',
-      'tests/**/*.test.{ts,mjs}',
+      'packages/*/tests/**/*.e2e.mjs',
     ],
   },
 });

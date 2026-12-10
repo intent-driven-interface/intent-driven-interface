@@ -6,7 +6,9 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) {
 }
 
 export default defineConfig({
-  outputDir: '../test-results',
+  testDir: './tests',
+  testMatch: '**/*.e2e.ts',
+  outputDir: './test-results',
   workers: 3,
   use: { trace: 'retain-on-failure' },
   projects: [
@@ -31,8 +33,7 @@ export default defineConfig({
     { name: 'desktop-firefox', use: { ...devices['Desktop Firefox'] } },
   ],
   webServer: {
-    cwd: '../..',
-    command: `npm run build:landing && npm exec --workspace=landing -- next start --hostname 127.0.0.1 --port ${port}`,
+    command: `npm run build && next start --hostname 127.0.0.1 --port ${port}`,
     // Playwright exports named captures to its workers; its baseURL fixture reads this one.
     wait: { stdout: /Local:\s+(?<PLAYWRIGHT_TEST_BASE_URL>http:\/\/127\.0\.0\.1:\d+)\s/ },
     timeout: 120_000,
