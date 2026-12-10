@@ -16,6 +16,8 @@ export type InputField = {
     | { kind: 'enum'; options: EnumValue[] }
     | { kind: 'number'; integer: boolean }
     | { kind: 'string' }
+    /** Typed numbers become numbers; any other text stays a string. */
+    | { kind: 'stringOrNumber' }
     /** Nested or composite values are edited in the JSON view. */
     | { kind: 'json' };
 };
@@ -32,6 +34,16 @@ function describeControl(variants: JSONSchemaNode[]): InputField['control'] {
   if (options.every((values) => values !== null)) {
     return { kind: 'enum', options: options.flat() };
   }
+
+  const types = new Set(variants.map(({ type }) => type));
+  const isStringOrNumber =
+    variants.length > 1 &&
+    options.every((values) => values === null) &&
+    types.has('string') &&
+    [...types].every(
+      (type) => type === 'string' || type === 'number' || type === 'integer'
+    );
+  if (isStringOrNumber) return { kind: 'stringOrNumber' };
 
   const [variant] = variants;
   if (variants.length !== 1 || !variant) return { kind: 'json' };
@@ -58,10 +70,13 @@ function describeField(
   const control = describeControl(
     variants
       .filter((node) => !isNull(node))
-      .map((node) =>
+      // A type array such as ["string", "number"] is one variant per type.
+      .flatMap((node) =>
         Array.isArray(node.type)
-          ? { ...node, type: node.type.find((type) => type !== 'null') }
-          : node
+          ? node.type
+              .filter((type) => type !== 'null')
+              .map((type) => ({ ...node, type }))
+          : [node]
       )
   );
   return { key, nullable, required, control };

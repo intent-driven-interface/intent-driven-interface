@@ -10,6 +10,12 @@ const otherOption = 'other';
 const nullLabel = 'None';
 const unsetLabel = 'Not set';
 
+/** Only text that round-trips exactly, so typing "1.0" or "007" isn't rewritten mid-edit. */
+function parseCanonicalNumber(text: string): number | null {
+  const number = Number(text);
+  return Number.isFinite(number) && String(number) === text ? number : null;
+}
+
 type InputPanelProps = {
   /** Null when the input schema has no top-level object properties. */
   fields: InputField[] | null;
@@ -144,6 +150,25 @@ function FieldControl({
           onChange={(event) => {
             const text = event.currentTarget.value;
             onChange(text === '' && field.nullable ? null : text);
+          }}
+        />
+      );
+    case 'stringOrNumber':
+      return (
+        <input
+          {...common}
+          type="text"
+          placeholder={emptyLabel}
+          spellCheck={false}
+          value={
+            typeof value === 'string' || typeof value === 'number'
+              ? String(value)
+              : ''
+          }
+          onChange={(event) => {
+            const text = event.currentTarget.value;
+            if (text === '' && field.nullable) onChange(null);
+            else onChange(parseCanonicalNumber(text) ?? text);
           }}
         />
       );
