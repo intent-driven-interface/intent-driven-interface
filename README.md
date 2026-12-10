@@ -20,7 +20,7 @@ Your app provides the components and controls what data it shares with the model
 IDI provides two skills for your coding agent:
 
 - `idi-setup` helps integrate IDI into your app.
-- `idi-components` helps build the React components IDI opens.
+- `idi-components` helps build, preview, and test the React components IDI opens.
 
 From the directory containing your app’s `package.json`, install the skills package:
 

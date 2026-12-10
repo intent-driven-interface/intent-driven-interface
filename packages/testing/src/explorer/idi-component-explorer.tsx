@@ -36,7 +36,8 @@ export type IDIComponentExplorerProps<
   Schemas extends ComponentSchemas = ComponentSchemas,
 > = {
   componentSchemas: Schemas;
-  scenarios: ExplorerScenarios<NoInfer<Schemas>>;
+  /** Named inputs from `defineScenarios`; omit to browse with custom input only. */
+  scenarios?: ExplorerScenarios<NoInfer<Schemas>>;
   backend: IDIBackend;
   /** Return the full host workspace, including any providers that should reset with chat. */
   renderChat: (options: {
@@ -59,7 +60,7 @@ type EditorSession = {
 /** Preview registered components using named fixtures or schema-validated input. */
 export function IDIComponentExplorer<Schemas extends ComponentSchemas>({
   componentSchemas,
-  scenarios,
+  scenarios = {},
   backend,
   renderChat,
 }: IDIComponentExplorerProps<Schemas>) {

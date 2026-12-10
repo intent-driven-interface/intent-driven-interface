@@ -1,6 +1,6 @@
 ---
 name: idi-components
-description: Adds or changes React components in an app that uses Intent-Driven Interface (IDI). Use for component registration, model-facing schemas, edits, confirmation, summaries, follow-up views, reopening, or pins.
+description: Adds, changes, previews, or tests React components in an app that uses Intent-Driven Interface (IDI). Use for component registration, model-facing schemas, edits, confirmation, summaries, follow-up views, reopening, pins, or scenarios and checks with @intent-driven-interface/testing.
 ---
 
 # Author IDI components
@@ -24,3 +24,9 @@ Start with what the user wants to see or do in the app. If the app has no IDI ch
 - Use [`useOpenComponent`](../../dist/docs/follow-up-components.md#open-a-component-from-another-component) for a user-driven next view without a model turn.
 - Set `disableStandaloneOpen` when a view must not open from history or a pin; set `disableAgentOpen` separately when the model must not open it. See [opening rules](../../dist/docs/follow-up-components.md#control-how-components-open).
 - For [history reopening](../../dist/README.md#reopen-a-component) or [pins](../../dist/docs/chat-history-and-pins.md#pin-a-component), use the component ID and current input, not its original arguments or output. Only offer these actions for views that allow standalone opening.
+
+## Preview and test with `@intent-driven-interface/testing`
+
+1. Add [scenarios](../../dist/docs/component-previews.md#1-define-starting-inputs) for each new or changed component in the app's `defineScenarios` catalog: a typical input, an empty or unset input, and edge cases such as missing records or invalid amounts. Use the registered component ID as the key; inputs are typed and validated against the input schema.
+2. To preview, open the app's explorer page with `?component=<id>&scenario=<scenario-id>` and check the live view, edits, closing, and the summary. If the app has no explorer yet, [mount `IDIComponentExplorer`](../../dist/docs/component-previews.md#2-mount-one-explorer-page) on a QA route with the app's real chat and a separate `createTestEndpoint` route. The preview needs no model or API key.
+3. For automated checks, follow the app's existing test setup: render the app's chat with a scenario's `initialMessages`, route `fetch` to a fresh [`createTestEndpoint`](../../dist/docs/component-previews.md#3-inspect-requests-in-a-test), and assert on `messageUpdates` and `generationRequests`. Cover the recorded input and output, whether closing starts a model turn, and recovery after `failNextMessageUpdate()`.
