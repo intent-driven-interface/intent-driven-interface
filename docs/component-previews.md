@@ -34,7 +34,7 @@ Let the host chat accept `backend` and `initialMessages` and pass them through t
 />
 ```
 
-Import `IDIComponentExplorer` from `@intent-driven-interface/testing/explorer`. Bind the QA endpoint to its own route, separate from the model endpoint. For example, in a Next.js route:
+Import `IDIComponentExplorer` from `@intent-driven-interface/testing/explorer`. Omit `scenarios` to browse components with custom input only. Bind the QA endpoint to its own route, separate from the model endpoint. For example, in a Next.js route:
 
 ```ts
 import { createTestEndpoint } from '@intent-driven-interface/testing';
@@ -50,7 +50,34 @@ Put any providers that need to reset inside `renderChat`. The test endpoint only
 
 ## 3. Inspect requests in a test
 
-Create a fresh `createTestEndpoint({ url: '/api/idi' })` for each check. Install its `fetch` with your test runner's fetch stub and restore it after the check. Render your own chat with `initialMessages={scenarios.expenses.april.initialMessages}` and `backend={{ url: endpoint.url }}`. There is no need to render the explorer.
+Create a fresh `createTestEndpoint()` for each check so recorded requests and queued failures don't carry over. Install its `fetch` with your test runner's fetch stub and restore it after the check. Render your own chat with `initialMessages={scenarios.expenses.april.initialMessages}` and `backend={{ url: endpoint.url }}`. For example, with Vitest and Testing Library:
+
+```tsx
+import { createTestEndpoint } from '@intent-driven-interface/testing';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, test, vi } from 'vitest';
+
+afterEach(() => vi.unstubAllGlobals());
+
+test('closing the expenses view records it without a model turn', async () => {
+  const endpoint = createTestEndpoint();
+  vi.stubGlobal('fetch', endpoint.fetch);
+  render(
+    <Chat
+      backend={{ url: endpoint.url }}
+      initialMessages={scenarios.expenses.april.initialMessages}
+    />
+  );
+
+  await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+  expect(endpoint.messageUpdates).toHaveLength(1);
+  expect(endpoint.generationRequests).toEqual([]);
+});
+```
+
+The example assumes the component closes with `closeComponent({ agentFollowUp: false })`.
 
 - `endpoint.messageUpdates` records validated `{ message }` bodies, including failed acknowledgments. After closing, inspect the tool part's `output` for the submitted result.
 - `endpoint.generationRequests` records validated `{ messages }` bodies. Generation returns `501`; the endpoint never runs a model. Assert this list is empty for interactions that should not start a turn.
