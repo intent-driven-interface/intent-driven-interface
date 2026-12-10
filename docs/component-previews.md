@@ -80,7 +80,7 @@ test('closing the expenses view records it without a model turn', async () => {
 The example assumes the component closes with `closeComponent({ agentFollowUp: false })`.
 
 - `endpoint.messageUpdates` records validated `{ message }` bodies, including failed acknowledgments. After closing, inspect the tool part's `output` for the submitted result.
-- `endpoint.generationRequests` records validated `{ messages }` bodies. Generation returns `501`; the endpoint never runs a model. Assert this list is empty for interactions that should not start a turn.
+- `endpoint.generationRequests` records validated `{ messages }` bodies. Generation streams a fixed assistant reply saying previews don’t send messages to a real model; the endpoint never runs a model. Assert this list is empty for interactions that should not start a turn.
 - Updates return `204`. Call `endpoint.failNextMessageUpdate()` before an action to return `500` for the next valid update, e.g. to exercise a retry. The in-memory fetch adapter rejects requests to other URLs.
 
 See the [Future Bank demo](../apps/demo/README.md#preview-a-component) for a complete integration.

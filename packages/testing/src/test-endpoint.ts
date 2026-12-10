@@ -1,5 +1,6 @@
 import {
   idiRequestBodySchema,
+  type IDIChatMessage,
   type IDIRequestBody,
   type IDIGenerationRequest,
 } from '@intent-driven-interface/backend/api-contracts';
@@ -7,11 +8,37 @@ import {
   IDI_REQUEST_MAX_BYTES,
   IDI_REQUEST_SIZE_ERROR,
 } from '@intent-driven-interface/backend/trim-messages-for-agent';
+import {
+  createUIMessageStream,
+  createUIMessageStreamResponse,
+  generateId,
+} from 'ai';
 
 type MessageUpdate = Extract<IDIRequestBody, { message: unknown }>;
 
 const testEndpointOrigin = 'http://idi.test';
 const requestTooLarge = new Error(IDI_REQUEST_SIZE_ERROR);
+const previewReplyText =
+  'This is a fixed preview reply. Previews don’t send messages to a real model.';
+
+/** Answer a generation request with a fixed assistant message instead of a model turn. */
+function createPreviewReply(): Response {
+  const textId = generateId();
+  const stream = createUIMessageStream<IDIChatMessage>({
+    execute({ writer }) {
+      writer.write({
+        type: 'start',
+        messageId: generateId(),
+        messageMetadata: { timestamp: new Date().toISOString() },
+      });
+      writer.write({ type: 'text-start', id: textId });
+      writer.write({ type: 'text-delta', id: textId, delta: previewReplyText });
+      writer.write({ type: 'text-end', id: textId });
+      writer.write({ type: 'finish', finishReason: 'stop' });
+    },
+  });
+  return createUIMessageStreamResponse({ stream });
+}
 
 export type TestEndpointOptions = {
   /** Target for the in-memory fetch adapter; relative URLs are supported. */
@@ -44,7 +71,7 @@ async function readRequestJson(request: Request): Promise<unknown> {
   return new Response(limitedBody).json();
 }
 
-/** Accept component updates and reject unexpected model requests without forwarding traffic. */
+/** Accept component updates and answer model requests with a fixed preview reply, without forwarding traffic. */
 export function createTestEndpoint({
   record = true,
   url = '/api/idi',
@@ -89,10 +116,7 @@ export function createTestEndpoint({
     }
 
     if (record) generationRequests.push(parsed.data);
-    return Response.json(
-      { error: 'Model generation is not available in a component preview.' },
-      { status: 501 }
-    );
+    return createPreviewReply();
   };
 
   return {
