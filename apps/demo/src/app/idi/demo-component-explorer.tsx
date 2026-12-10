@@ -11,7 +11,9 @@ const explorerBackend = {
   url: `${process.env.NEXT_PUBLIC_DEMO_BASE_PATH}/idi/api`,
 };
 
+/** The Future Bank chat in the component explorer, backed by the model-free endpoint. */
 export function DemoComponentExplorer() {
+  // Seed once so scenario purchase IDs match the bank every remounted chat starts from.
   const [{ initialBank, scenarios }] = useState(() => {
     const initialBank = createBankSeed();
     return {

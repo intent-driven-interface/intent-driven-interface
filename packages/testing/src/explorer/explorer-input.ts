@@ -14,6 +14,7 @@ type ValidationResult =
   | { ok: true; initialMessages: IDIChatMessage[] }
   | { ok: false; issues: InputIssue[] };
 
+/** Format an issue path as a JSONPath-style string such as `$.items[0]["a-b"]`. */
 export function formatPath(path: readonly PropertyKey[]): string {
   return path.reduce<string>((formatted, key) => {
     if (typeof key === 'number') return `${formatted}[${key}]`;
@@ -33,6 +34,7 @@ function issueAt(path: readonly PropertyKey[], message: string): InputIssue {
   };
 }
 
+/** Pretty-print input for the editor; an empty string when it isn't serializable. */
 export function formatInput(input: unknown): string {
   try {
     return JSON.stringify(input, null, 2) ?? '';
@@ -41,6 +43,7 @@ export function formatInput(input: unknown): string {
   }
 }
 
+/** Parse the JSON editor text, reporting a syntax error as a root-level issue. */
 export function parseDraft(
   draft: string
 ): { ok: true; input: unknown } | { ok: false; issues: InputIssue[] } {
@@ -52,6 +55,7 @@ export function parseDraft(
   }
 }
 
+/** Check input against the component schema and build seed messages when it passes. */
 export function validateInput(
   component: ExplorerComponent,
   input: unknown

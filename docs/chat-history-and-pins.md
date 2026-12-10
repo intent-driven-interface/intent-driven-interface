@@ -28,7 +28,9 @@ export async function SavedChat({ userId }: { userId: string }) {
     .where(eq(chatMessages.userId, userId))
     .orderBy(chatMessages.sequence);
 
-  const history = await idiMessagesSchema.safeParseAsync(rows.map(({ message }) => message));
+  const history = await idiMessagesSchema.safeParseAsync(
+    rows.map(({ message }) => message)
+  );
   if (!history.success) throw new Error('Could not load saved chat messages');
 
   return <Chat initialMessages={history.data} />;
@@ -52,21 +54,32 @@ To pin a chat component, save `part.componentId` and the current input (`part.co
 import { getCurrentUser } from './auth';
 import { db } from './db';
 import { chatPins } from './db/schema';
-import { getComponentInputSchema, type ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import {
+  getComponentInputSchema,
+  type ComponentSchemas,
+} from '@intent-driven-interface/backend/component-schemas';
 import { componentSchemas } from './component-schemas';
 
 const schemas: ComponentSchemas = componentSchemas;
 
-export async function savePin(componentId: string, input: unknown): Promise<void> {
+export async function savePin(
+  componentId: string,
+  input: unknown
+): Promise<void> {
   const user = await getCurrentUser(); // Read the signed-in user from the server session.
   if (!user) throw new Error('Sign in to save a pin');
 
-  const component = Object.hasOwn(schemas, componentId) ? schemas[componentId] : undefined;
-  if (!component || component.disableStandaloneOpen) throw new Error('Component cannot be pinned');
+  const component = Object.hasOwn(schemas, componentId)
+    ? schemas[componentId]
+    : undefined;
+  if (!component || component.disableStandaloneOpen)
+    throw new Error('Component cannot be pinned');
   const parsed = getComponentInputSchema(component).safeParse(input);
   if (!parsed.success) throw new Error('Invalid pin input');
 
-  await db.insert(chatPins).values({ userId: user.id, componentId, input: parsed.data });
+  await db
+    .insert(chatPins)
+    .values({ userId: user.id, componentId, input: parsed.data });
 }
 ```
 
@@ -102,10 +115,14 @@ const pinsList = (
     {pins.map(({ id, componentId, input }) => {
       if (componentId !== 'expenses') return null;
       const componentSchema = componentSchemas[componentId];
-      if ('disableStandaloneOpen' in componentSchema && componentSchema.disableStandaloneOpen) {
+      if (
+        'disableStandaloneOpen' in componentSchema &&
+        componentSchema.disableStandaloneOpen
+      ) {
         return null;
       }
-      const savedInput = getComponentInputSchema(componentSchema).safeParse(input);
+      const savedInput =
+        getComponentInputSchema(componentSchema).safeParse(input);
       if (!savedInput.success) {
         console.error(`Saved input is invalid for ${componentId}.`);
         return null;

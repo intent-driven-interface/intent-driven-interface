@@ -34,12 +34,14 @@ Generation request:
 
 ```json
 {
-  "messages": [{
-    "id": "user-1",
-    "role": "user",
-    "metadata": { "timestamp": "2026-04-01T09:00:00Z" },
-    "parts": [{ "type": "text", "text": "Show me the tasks for today." }]
-  }]
+  "messages": [
+    {
+      "id": "user-1",
+      "role": "user",
+      "metadata": { "timestamp": "2026-04-01T09:00:00Z" },
+      "parts": [{ "type": "text", "text": "Show me the tasks for today." }]
+    }
+  ]
 }
 ```
 
@@ -51,13 +53,15 @@ Component update request (the user changes the week in an open selector):
     "id": "assistant-1",
     "role": "assistant",
     "metadata": { "timestamp": "2026-04-01T09:00:01Z" },
-    "parts": [{
-      "type": "tool-selectWeek",
-      "toolCallId": "call-1",
-      "state": "output-available",
-      "input": { "weekOf": "2026-04-06" },
-      "toolMetadata": { "componentInputState": { "weekOf": "2026-04-13" } }
-    }]
+    "parts": [
+      {
+        "type": "tool-selectWeek",
+        "toolCallId": "call-1",
+        "state": "output-available",
+        "input": { "weekOf": "2026-04-06" },
+        "toolMetadata": { "componentInputState": { "weekOf": "2026-04-13" } }
+      }
+    ]
   }
 }
 ```

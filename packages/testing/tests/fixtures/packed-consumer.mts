@@ -18,7 +18,9 @@ const componentSchemas = {
 } satisfies ComponentSchemas;
 
 const scenarios = defineScenarios(componentSchemas, {
-  [noteComponentId]: { greeting: { name: 'Greeting', input: { title: 'Hello' } } },
+  [noteComponentId]: {
+    greeting: { name: 'Greeting', input: { title: 'Hello' } },
+  },
 });
 assert.equal(scenarios[noteComponentId].greeting.input.title, 'Hello');
 assert.ok(scenarios[noteComponentId].greeting.initialMessages.length > 0);

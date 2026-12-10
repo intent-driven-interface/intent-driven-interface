@@ -27,8 +27,12 @@
     "@intent-driven-interface/frontend": "0.3.2"
   },
   "peerDependenciesMeta": {
-    "@intent-driven-interface/backend": { "optional": true },
-    "@intent-driven-interface/frontend": { "optional": true }
+    "@intent-driven-interface/backend": {
+      "optional": true
+    },
+    "@intent-driven-interface/frontend": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22"

@@ -9,6 +9,10 @@ import {
 } from '../../components/idi/transfer.schema';
 import { CHECKING_ACCOUNT_ID, SAVINGS_ACCOUNT_ID } from '../../domain/bank';
 
+/**
+ * Named Future Bank inputs for the explorer and component tests.
+ * @param knownPurchaseId A purchase from the bank seed the chat renders with, so "Known purchase" resolves.
+ */
 export function createDemoScenarios(knownPurchaseId: string) {
   return defineScenarios(componentSchemas, {
     [SPENDING_COMPONENT_ID]: {

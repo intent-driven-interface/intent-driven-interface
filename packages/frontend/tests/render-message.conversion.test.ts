@@ -36,7 +36,9 @@ it('hides a live component when sibling text is still streaming after generation
     );
 
   expect(renderParts(renderWithText(text))).toEqual([text]);
-  expect(getComponent(renderWithText({ ...text, state: 'done' }))).toMatchObject({
+  expect(
+    getComponent(renderWithText({ ...text, state: 'done' }))
+  ).toMatchObject({
     componentId,
     isLive: true,
   });

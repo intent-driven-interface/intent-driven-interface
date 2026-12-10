@@ -58,7 +58,6 @@ export function ChatHeader({
             </div>
           ))}
         </dl>
-
       </div>
     </header>
   );

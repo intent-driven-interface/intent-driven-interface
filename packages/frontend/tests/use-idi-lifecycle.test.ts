@@ -72,7 +72,9 @@ it('keeps the draft live until close is acknowledged, then exposes the final out
     ],
   };
   await waitFor(() =>
-    expect(receiveBody).toHaveBeenCalledExactlyOnceWith({ message: finalSnapshot })
+    expect(receiveBody).toHaveBeenCalledExactlyOnceWith({
+      message: finalSnapshot,
+    })
   );
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(getComponent(result.current.messages)).toMatchObject({

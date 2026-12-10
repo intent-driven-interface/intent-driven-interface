@@ -1,12 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { WorkspaceDemo } from '../components/workspace-demo';
-import {
-  Brand,
-  GitHubMark,
-  sections,
-  sourceUrl,
-} from '../components/identity';
+import { Brand, GitHubMark, sections, sourceUrl } from '../components/identity';
 
 import { homepageUrl } from './site';
 
@@ -20,7 +15,6 @@ const heroImage = {
   height: 1050,
   alt: 'A human hand turns a black control dial against a rising sunflower-yellow sun.',
 };
-
 
 export const metadata: Metadata = {
   title,
@@ -80,7 +74,7 @@ const principles = [
     name: 'History',
     title: 'Go back without asking again.',
     detail:
-      'Reopen a view you’ve used before, even if you don’t remember how you got there.'
+      'Reopen a view you’ve used before, even if you don’t remember how you got there.',
   },
 ];
 
@@ -196,7 +190,6 @@ function Hero() {
             </svg>
             <span>
               Try the live demo{' '}
-
               <span className="sr-only">(opens in a new tab)</span>
             </span>
           </a>
@@ -297,18 +290,22 @@ function Developers() {
         <div className="max-w-lg">
           <p className={labelStyle}>For developers</p>
           <h2 className="mt-6 text-balance font-display text-5xl leading-none tracking-tight lg:text-6xl">
-            Bring your UI components <em className="inline-block">into the flow.</em>
+            Bring your UI components{' '}
+            <em className="inline-block">into the flow.</em>
           </h2>
           <p className="mt-6 max-w-md leading-relaxed">
             “Show me our bookings from Halloween onward.” The model chooses the
-            bookings view and sets <code className="text-sm">startDate</code> to October 31. Your
-            app renders the calendar with its own booking data.
+            bookings view and sets <code className="text-sm">startDate</code> to
+            October 31. Your app renders the calendar with its own booking data.
           </p>
           <p className="mt-6 leading-relaxed">
-
-            <a href={`${sourceUrl}#add-skills-to-your-coding-agent`} className="underline underline-offset-4">
+            <a
+              href={`${sourceUrl}#add-skills-to-your-coding-agent`}
+              className="underline underline-offset-4"
+            >
               Add the IDI skills
-            </a> to your coding agent.
+            </a>{' '}
+            to your coding agent.
           </p>
           <div className="mt-8 grid grid-cols-2 items-center gap-2 md:flex md:gap-6">
             <DocsLink

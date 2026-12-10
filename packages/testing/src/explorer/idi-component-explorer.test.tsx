@@ -71,6 +71,11 @@ function renderExplorer(search = '') {
 }
 
 const chat = () => screen.getByRole('status', { name: 'Chat' });
+// The explorer's issue count is the only status without a label.
+const inputStatus = () => screen.getByRole('status', { name: '' });
+const description = (control: HTMLElement) =>
+  document.getElementById(control.getAttribute('aria-describedby') ?? '')
+    ?.textContent;
 const navigation = () =>
   screen.getByRole('navigation', { name: 'Components and scenarios' });
 const entry = (name: string) =>
@@ -140,7 +145,8 @@ describe('IDIComponentExplorer', () => {
       target: { value: '' },
     });
 
-    expect(screen.getByRole('alert').textContent).toMatch(/\S/);
+    expect(description(screen.getByLabelText('title'))).toMatch(/\S/);
+    expect(inputStatus().textContent).toBe('Input has 1 error.');
     expect(screen.getByLabelText('title').getAttribute('aria-invalid')).toBe(
       'true'
     );
@@ -178,14 +184,16 @@ describe('IDIComponentExplorer', () => {
     expect(chatMounts).toHaveLength(1);
 
     fireEvent.change(editor, { target: { value: '{"title":' } });
-    expect(screen.getByRole('alert').textContent).toContain('Invalid JSON.');
+    expect(description(editor)).toContain('Invalid JSON.');
+    expect(inputStatus().textContent).toBe('Input has 1 error.');
     expect(chatMounts).toHaveLength(1);
 
     fireEvent.change(editor, { target: { value: '{"title": "Hi", "x": 1}' } });
-    expect(screen.getByRole('alert').textContent).toBe('$.x: Unrecognized key');
+    expect(description(editor)).toBe('$.x: Unrecognized key');
 
     fireEvent.change(editor, { target: { value: '{"title": "Hi"}' } });
     expect(chat().textContent).toBe('{"title":"Hi"}');
+    expect(inputStatus().textContent).toBe('');
 
     fireEvent.change(editor, { target: { value: '{' } });
     fireEvent.click(screen.getByRole('button', { name: 'JSON' }));
@@ -208,7 +216,7 @@ describe('IDIComponentExplorer', () => {
     renderExplorer('?component=transfer');
 
     expect(screen.queryByRole('status', { name: 'Chat' })).toBeNull();
-    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(inputStatus().textContent).toBe('Input has 1 error.');
     expect(screen.getByRole('button', { name: 'Reset' })).toHaveProperty(
       'disabled',
       true

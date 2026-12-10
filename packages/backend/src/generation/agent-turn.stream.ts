@@ -1,4 +1,3 @@
-
 import {
   createUIMessageStreamResponse,
   generateId,

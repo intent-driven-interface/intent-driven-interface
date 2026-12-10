@@ -3,14 +3,20 @@ import { z } from 'zod';
 
 const timestampSchema = z.iso.datetime({ offset: true });
 const messageMetadataSchema = z.object({ timestamp: timestampSchema });
-const timestampedMessageSchema = z.looseObject({ metadata: messageMetadataSchema });
+const timestampedMessageSchema = z.looseObject({
+  metadata: messageMetadataSchema,
+});
 type MessageMetadata = z.infer<typeof messageMetadataSchema>;
 
 /** IDI messages carry their ISO creation time in the AI SDK's metadata field. */
-export type IDIChatMessage = UIMessage<MessageMetadata> & { metadata: MessageMetadata };
+export type IDIChatMessage = UIMessage<MessageMetadata> & {
+  metadata: MessageMetadata;
+};
 
 /** A message with even one streaming part is not a complete update. */
-export const hasStreamingParts = (message: Pick<IDIChatMessage, 'parts'>): boolean =>
+export const hasStreamingParts = (
+  message: Pick<IDIChatMessage, 'parts'>
+): boolean =>
   message.parts.some(
     (part) =>
       'state' in part &&
@@ -70,7 +76,9 @@ function restoreOmittedToolValues(message: unknown): unknown {
   };
 }
 
-async function validateChatMessages(messages: z.infer<typeof timestampedMessageSchema>[]) {
+async function validateChatMessages(
+  messages: z.infer<typeof timestampedMessageSchema>[]
+) {
   // Keep the SDK runtime out of imports that only consume wire types or
   // synchronous schemas. Stored messages may refer to older tool definitions.
   const { safeValidateUIMessages } = await import('ai');

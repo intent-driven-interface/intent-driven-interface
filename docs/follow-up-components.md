@@ -6,7 +6,7 @@ Once you’ve [registered your components](../README.md#3-register-react-compone
 
 Use `useOpenComponent` to open another registered component without asking the model. For example, add a **View receipts** button to the expenses view that opens receipts for the selected month. Register `expenseReceipts` alongside `expenses` with the same `{ month }` input schema.
 
-*Use the form `useOpenComponent<typeof componentSchemas>()` so TypeScript checks the target ID and its input.*
+_Use the form `useOpenComponent<typeof componentSchemas>()` so TypeScript checks the target ID and its input._
 
 ```tsx
 component: function Expenses({ componentInput, useOpenComponent }) {

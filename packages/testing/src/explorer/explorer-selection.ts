@@ -32,6 +32,7 @@ export const customInputLabel = 'Custom input';
 const componentParameter = 'component';
 const scenarioParameter = 'scenario';
 
+/** List every registered component, in registry order, with its named scenarios. */
 export function createCatalog(
   componentSchemas: ComponentSchemas,
   scenarios: ExplorerScenarios<ComponentSchemas>
@@ -46,6 +47,11 @@ export function createCatalog(
   }));
 }
 
+/**
+ * Case-insensitive search. A component match keeps all its scenarios; otherwise
+ * only matching scenarios remain, and the component stays when its custom-input
+ * entry matches.
+ */
 export function filterCatalog(catalog: ExplorerComponent[], search: string) {
   const query = search.trim().toLowerCase();
   if (!query) return catalog;
@@ -63,6 +69,10 @@ export function filterCatalog(catalog: ExplorerComponent[], search: string) {
   });
 }
 
+/**
+ * Resolve the selection from a query string. An unknown component falls back to
+ * the first component and its first scenario; an unknown scenario selects custom input.
+ */
 export function readSelection(catalog: ExplorerComponent[], search: string) {
   const params = new URLSearchParams(search);
   const componentId = params.get(componentParameter);

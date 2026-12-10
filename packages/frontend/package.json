@@ -29,7 +29,6 @@
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.192",
-
     "ai": "^7.0.187",
     "zod": "^4.6.7"
   },
@@ -39,7 +38,9 @@
     "react": "^19.2.4"
   },
   "peerDependenciesMeta": {
-    "@intent-driven-interface/skills": { "optional": true }
+    "@intent-driven-interface/skills": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@intent-driven-interface/backend": "0.3.2",

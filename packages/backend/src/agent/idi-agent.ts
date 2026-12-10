@@ -1,4 +1,3 @@
-
 import { type ToolSet } from 'ai';
 
 import {
@@ -17,7 +16,6 @@ import { defaultAgentSettings } from './default.instructions.js';
 
 import { IDIRequestError } from './idi-request-error.js';
 import { readIDIRequestBody } from './read-idi-request-body.js';
-
 
 const messageUpdateFailure = 'Message update failed';
 

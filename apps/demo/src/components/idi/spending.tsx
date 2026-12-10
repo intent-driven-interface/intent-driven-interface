@@ -128,10 +128,7 @@ export const spending = defineComponent<typeof spendingSchema>({
                   <span className="shrink-0 tabular-nums">
                     {formatCurrency(purchase.amountCents)}
                   </span>
-                  <ChevronRight
-                    className="text-primary"
-                    aria-hidden="true"
-                  />
+                  <ChevronRight className="text-primary" aria-hidden="true" />
                 </Button>
               </li>
             ))}

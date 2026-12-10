@@ -14,7 +14,10 @@ export function TextMessageBubble({
 }) {
   return (
     <div
-      className={cn('flex flex-col gap-1.5', isAssistant ? 'items-start' : 'items-end')}
+      className={cn(
+        'flex flex-col gap-1.5',
+        isAssistant ? 'items-start' : 'items-end'
+      )}
     >
       <p
         className={cn(

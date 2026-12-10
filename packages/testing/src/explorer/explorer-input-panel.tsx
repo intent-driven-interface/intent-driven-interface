@@ -35,10 +35,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** A count changes far less often than the messages, so typing doesn't re-announce each one. */
+function describeIssueCount(count: number): string {
+  if (count === 0) return '';
+  return count === 1 ? 'Input has 1 error.' : `Input has ${count} errors.`;
+}
+
 function IssueList({ id, issues }: { id?: string; issues: InputIssue[] }) {
   if (issues.length === 0) return null;
   return (
-    <ul id={id} role="alert" className={c.errors}>
+    <ul id={id} className={c.errors}>
       {issues.map((issue, index) => (
         <li key={index}>
           {issue.path}: {issue.message}
@@ -255,7 +261,7 @@ export function InputPanel({
                     onChange={(value) => setField(field.key, value)}
                   />
                   {fieldIssues.length > 0 && (
-                    <p id={errorId} role="alert" className={c.fieldError}>
+                    <p id={errorId} className={c.fieldError}>
                       {fieldIssues
                         .map(({ path, message }) =>
                           path === formatPath([field.key])
@@ -271,6 +277,10 @@ export function InputPanel({
           </div>
         )}
         <IssueList id={`${baseId}issues`} issues={generalIssues} />
+        {/* Rendered while empty so screen readers track later changes. */}
+        <p role="status" className={c.visuallyHidden}>
+          {describeIssueCount(issues.length)}
+        </p>
       </div>
       <div className={c.panelActions}>
         {fields !== null && fields.length > 0 && (

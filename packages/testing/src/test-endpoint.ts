@@ -48,10 +48,15 @@ export type TestEndpointOptions = {
 };
 
 export type TestEndpoint = {
+  /** The configured URL, as given; pass it to the chat's `backend`. */
   url: string;
+  /** Route handler for a host app, e.g. a Next.js `POST` export. */
   handleRequest: (request: Request) => Promise<Response>;
+  /** In-memory `fetch` for tests; throws for any URL other than `url`. */
   fetch: typeof globalThis.fetch;
+  /** Validated `{ message }` bodies in arrival order; empty when `record` is false. */
   messageUpdates: readonly MessageUpdate[];
+  /** Validated `{ messages }` bodies in arrival order; empty when `record` is false. */
   generationRequests: readonly IDIGenerationRequest[];
   /** Queue a 500 acknowledgement for the next valid component update. Calls accumulate. */
   failNextMessageUpdate: () => void;

@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 const port = Number(process.env.LANDING_E2E_PORT ?? 0);
 if (!Number.isInteger(port) || port < 0 || port > 65535) {
-  throw new Error('LANDING_E2E_PORT must be 0 (automatic) or a TCP port between 1 and 65535.');
+  throw new Error(
+    'LANDING_E2E_PORT must be 0 (automatic) or a TCP port between 1 and 65535.'
+  );
 }
 
 export default defineConfig({
@@ -35,7 +37,10 @@ export default defineConfig({
   webServer: {
     command: `npm run build && next start --hostname 127.0.0.1 --port ${port}`,
     // Playwright exports named captures to its workers; its baseURL fixture reads this one.
-    wait: { stdout: /Local:\s+(?<PLAYWRIGHT_TEST_BASE_URL>http:\/\/127\.0\.0\.1:\d+)\s/ },
+    wait: {
+      stdout:
+        /Local:\s+(?<PLAYWRIGHT_TEST_BASE_URL>http:\/\/127\.0\.0\.1:\d+)\s/,
+    },
     timeout: 120_000,
   },
 });

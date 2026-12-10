@@ -7,6 +7,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useMemo,
   useState,
   type ReactNode,
 } from 'react';
@@ -76,6 +77,12 @@ export function IDIComponentExplorer<Schemas extends ComponentSchemas>({
   );
   const selectedScenario = selectedComponent?.scenarios.find(
     ({ id }) => id === session?.selection.scenarioId
+  );
+  // Converting the schema to JSON Schema is costly; skip it on keystrokes.
+  const selectedSchema = selectedComponent?.schema;
+  const inputFields = useMemo(
+    () => (selectedSchema ? describeInputFields(selectedSchema) : null),
+    [selectedSchema]
   );
 
   /** Start a fresh chat with a scenario or the component's first example. */
@@ -270,7 +277,7 @@ export function IDIComponentExplorer<Schemas extends ComponentSchemas>({
       {session && selectedComponent && (
         <div className={c.workspace}>
           <InputPanel
-            fields={describeInputFields(selectedComponent.schema)}
+            fields={inputFields}
             input={session.input}
             draft={session.draft}
             issues={session.issues}

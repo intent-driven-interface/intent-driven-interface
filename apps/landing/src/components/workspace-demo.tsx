@@ -33,7 +33,6 @@ const componentReadingTime = 1200;
 const pinFlightDuration = 540;
 const calendarCollapseDuration = 500;
 
-
 const calendarDays = [
   { day: 'Mon', date: 23, time: '9:00 AM', job: 'Boiler service' },
   { day: 'Tue', date: 24, time: '11:00 AM', job: 'Heat pump repair' },
@@ -376,7 +375,10 @@ export function WorkspaceDemo() {
       pinOrigin.current = bookingsCard.current?.getBoundingClientRect() ?? null;
       return;
     }
-    if (pinPhase !== 'flying' || window.matchMedia(reducedMotionQuery).matches) {
+    if (
+      pinPhase !== 'flying' ||
+      window.matchMedia(reducedMotionQuery).matches
+    ) {
       return;
     }
     const origin = pinOrigin.current;
@@ -445,7 +447,10 @@ export function WorkspaceDemo() {
               ) : (
                 <>
                   <polyline points="21.034 1.13 21.763 6.927 16.071 5.341" />
-                  <path d="M21.763,6.927A11,11,0,1,0,23,12" strokeLinecap="butt" />
+                  <path
+                    d="M21.763,6.927A11,11,0,1,0,23,12"
+                    strokeLinecap="butt"
+                  />
                 </>
               )}
             </g>
@@ -453,7 +458,9 @@ export function WorkspaceDemo() {
           {playing ? 'Stop' : 'Replay'} <span className="sr-only"> demo</span>
         </button>
       </div>
-      <div role="status" className="sr-only">{statusMessage}</div>
+      <div role="status" className="sr-only">
+        {statusMessage}
+      </div>
       <div
         ref={frame}
         className="relative mx-auto grid max-w-3xl overflow-hidden rounded-lg sm:rounded-xl border border-dark-rule bg-paper"

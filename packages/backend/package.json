@@ -49,8 +49,12 @@
     "@intent-driven-interface/skills": "0.3.2"
   },
   "peerDependenciesMeta": {
-    "@intent-driven-interface/frontend": { "optional": true },
-    "@intent-driven-interface/skills": { "optional": true }
+    "@intent-driven-interface/frontend": {
+      "optional": true
+    },
+    "@intent-driven-interface/skills": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "^22",
