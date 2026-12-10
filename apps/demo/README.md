@@ -13,6 +13,8 @@ Future Bank shows how [Intent-Driven Interface](../../README.md) turns a request
 
 Open `/demo/idi` on the same server and choose a scenario. Change the input with the controls above the chat, or select **JSON** to edit it directly; each valid change restarts the chat. The explorer uses the real Future Bank chat with a separate, model-free endpoint; it does not need `AI_GATEWAY_API_KEY`. **Reset** restarts the chat with fresh bank balances and in-memory pins. The address bar links to the current named scenario. Try [Prefilled transfer](http://localhost:3000/demo/idi?component=transfer&scenario=prefilled) on the default port.
 
+The same scenarios drive the [component tests](src/components/idi/transfer.test.tsx), which render the chat at a scenario and check what each interaction sends without a model. Run them with `npm test` from the root.
+
 ## Try it
 
 - **“How much did I spend on groceries this month?”** See the total and the purchases behind it. Choose **View purchase map** to see those purchases by location without changing your filters.
