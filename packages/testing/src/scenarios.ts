@@ -8,7 +8,8 @@ import {
 import { generateId } from 'ai';
 
 const jsonInputSchema = z.json();
-const scenarioNameSchema = z.start over';
+const scenarioNameSchema = z.string().min(1);
+const scenarioUserMessage = 'start over';
 
 type ScenarioInput<Schema extends ComponentSchema> = [
   NonNullable<Schema['inputSchema']>,
