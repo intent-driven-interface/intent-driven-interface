@@ -94,7 +94,7 @@ export class IDIAgent {
         await onMessageUpdate?.(message);
       } catch (error) {
         requestLogger.error(messageUpdateFailure, { error });
-        // Do not disclose errors from the host's storage to chat clients.
+        // Keep the host's storage errors out of chat client responses.
         throw new IDIRequestError(500, messageUpdateFailure);
       }
     };
