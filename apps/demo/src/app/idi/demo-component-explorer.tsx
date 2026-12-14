@@ -3,7 +3,7 @@
 import { IDIComponentExplorer } from '@intent-driven-interface/testing/explorer';
 import { useState } from 'react';
 import { ChatWorkspace } from '../../chat-workspace';
-import { componentSchemas } from '../../components/idi/component-schemas';
+import { componentDefinitions } from '../../components/idi/component-definitions';
 import { createBankSeed } from '../../domain/bank-seed';
 import { createDemoScenarios } from './scenarios';
 
@@ -24,7 +24,7 @@ export function DemoComponentExplorer() {
 
   return (
     <IDIComponentExplorer
-      componentSchemas={componentSchemas}
+      componentDefinitions={componentDefinitions}
       scenarios={scenarios}
       backend={explorerBackend}
       renderChat={({ initialMessages, backend }) => (

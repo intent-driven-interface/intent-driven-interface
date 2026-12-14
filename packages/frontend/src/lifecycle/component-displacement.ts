@@ -1,7 +1,7 @@
 import { type IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
 import { type ToolUIPart } from 'ai';
 
-import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import type { ComponentDefinitions } from '@intent-driven-interface/backend/component-definitions';
 import { isComponentId } from '../component-map/is-component-id.js';
 import {
   canMutateComponentMessage,
@@ -21,17 +21,17 @@ const getLatestPart = (messages: IDIChatMessage[]) =>
 
 const isRegisteredComponentPart = (
   part: ToolUIPart,
-  componentSchemas: ComponentSchemas
-) => isComponentId(componentSchemas, getComponentIdFromToolType(part.type));
+  componentDefinitions: ComponentDefinitions
+) => isComponentId(componentDefinitions, getComponentIdFromToolType(part.type));
 
 export const finalizeDisplacedComponents = (
   messages: IDIChatMessage[],
-  componentSchemas: ComponentSchemas,
+  componentDefinitions: ComponentDefinitions,
   keepLatest: boolean
 ) => {
   const lastPart = keepLatest ? getLatestPart(messages) : undefined;
   return mapComponentMessages(messages, (part) =>
-    part !== lastPart && isRegisteredComponentPart(part, componentSchemas)
+    part !== lastPart && isRegisteredComponentPart(part, componentDefinitions)
       ? finalizeComponentPart(part)
       : part
   );
@@ -40,7 +40,7 @@ export const finalizeDisplacedComponents = (
 /** Checks before reconciling: SDK setMessages emits even for an unchanged array. */
 export const hasInactiveComponents = (
   messages: IDIChatMessage[],
-  componentSchemas: ComponentSchemas
+  componentDefinitions: ComponentDefinitions
 ): boolean =>
   messages.some(
     (message, messageIndex) =>
@@ -48,7 +48,7 @@ export const hasInactiveComponents = (
       message.parts.some(
         (part, partIndex) =>
           isComponentToolPart(part) &&
-          isRegisteredComponentPart(part, componentSchemas) &&
+          isRegisteredComponentPart(part, componentDefinitions) &&
           !readToolMetadata(part).closedAt &&
           (messageIndex !== messages.length - 1 ||
             partIndex !== message.parts.length - 1)

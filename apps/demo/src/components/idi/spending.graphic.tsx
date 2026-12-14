@@ -1,6 +1,6 @@
 'use client';
 
-import { defineComponent } from '@intent-driven-interface/frontend';
+import { defineComponentGraphic } from '@intent-driven-interface/frontend';
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useId } from 'react';
 import { useBank } from '../../domain/bank-context';
@@ -8,8 +8,8 @@ import { formatCurrency } from '../../domain/currency';
 import { Button } from '../../ui/button';
 import {
   PURCHASE_DETAILS_COMPONENT_ID,
-  type purchaseDetailsSchema,
-} from './purchase-details.schema';
+  type purchaseDetailsComponent,
+} from './purchase-details.component';
 import {
   getFilteredPurchases,
   getPurchaseCategoryLabel,
@@ -18,9 +18,9 @@ import {
 } from './purchase-filters';
 import {
   PURCHASE_MAP_COMPONENT_ID,
-  type purchaseMapSchema,
-} from './purchase-map.schema';
-import type { spendingSchema } from './spending.schema';
+  type purchaseMapComponent,
+} from './purchase-map.component';
+import type { spendingComponent } from './spending.component';
 
 const spendingTitle = 'Spending';
 const postedDateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -29,8 +29,10 @@ const postedDateFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-export const spending = defineComponent<typeof spendingSchema>({
-  component: function Spending({
+export const spendingGraphic = defineComponentGraphic<
+  typeof spendingComponent
+>({
+  open: function Spending({
     componentInput,
     setComponentInput,
     componentOutput,
@@ -41,8 +43,8 @@ export const spending = defineComponent<typeof spendingSchema>({
     const { purchases } = useBank();
     const { category, month } = componentInput;
     const openComponent = useOpenComponent<{
-      [PURCHASE_DETAILS_COMPONENT_ID]: typeof purchaseDetailsSchema;
-      [PURCHASE_MAP_COMPONENT_ID]: typeof purchaseMapSchema;
+      [PURCHASE_DETAILS_COMPONENT_ID]: typeof purchaseDetailsComponent;
+      [PURCHASE_MAP_COMPONENT_ID]: typeof purchaseMapComponent;
     }>();
     const { monthStart, matchingPurchases } = getFilteredPurchases(
       purchases,
@@ -122,7 +124,9 @@ export const spending = defineComponent<typeof spendingSchema>({
                       dateTime={purchase.postedOn}
                       className="block text-xs font-normal text-muted-foreground"
                     >
-                      {postedDateFormatter.format(new Date(purchase.postedOn))}
+                      {postedDateFormatter.format(
+                        new Date(purchase.postedOn)
+                      )}
                     </time>
                   </span>
                   <span className="shrink-0 tabular-nums">
@@ -141,19 +145,20 @@ export const spending = defineComponent<typeof spendingSchema>({
       </section>
     );
   },
-  componentSummary: function SpendingSummary({
-    componentInput,
-    componentOutput,
-  }) {
+  closed: function SpendingClosed({ componentInput, componentOutput }) {
     const { category, month } = componentInput;
     return (
-      <span>
-        {spendingTitle} · {getPurchaseCategoryLabel(category)} ·{' '}
-        {getPurchaseMonthLabel(month, componentOutput?.monthStart)}
-      </span>
+      <>
+        <span>
+          {spendingTitle} · {getPurchaseCategoryLabel(category)} ·{' '}
+          {getPurchaseMonthLabel(month, componentOutput?.monthStart)}
+        </span>
+        {componentOutput && (
+          <span className="mt-2 block text-muted-foreground">
+            Total spent: {formatCurrency(componentOutput.totalCents)}
+          </span>
+        )}
+      </>
     );
-  },
-  outputSummary: function SpendingTotal({ totalCents }) {
-    return <span>Total spent: {formatCurrency(totalCents)}</span>;
   },
 });

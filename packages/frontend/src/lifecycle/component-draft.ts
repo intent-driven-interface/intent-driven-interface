@@ -3,9 +3,9 @@ import { type JSONType, z } from 'zod';
 
 import {
   getComponentInputSchema,
-  type ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
-import { type ComponentStateUpdate } from '../component-map/define-component.js';
+  type ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
+import { type ComponentStateUpdate } from '../component-map/define-component-graphic.js';
 
 const isSameDraftValue = (
   previous: JSONType | undefined,
@@ -39,8 +39,8 @@ const isSameDraftValue = (
 };
 
 /** Validates the replacement and preserves metadata identity if the draft is unchanged. */
-export const updateInputDraft = (
-  component: Pick<ComponentSchemas[string], 'inputSchema'>,
+export const updateInputOverride = (
+  component: Pick<ComponentDefinitions[string], 'schema'>,
   metadata: UIToolMetadata,
   invocationInput: unknown,
   update: ComponentStateUpdate<object>
@@ -57,19 +57,19 @@ export const updateInputDraft = (
 
 /** Clears the draft on undefined, preserving metadata identity if unchanged. */
 export const updateOutputDraft = (
-  component: Pick<ComponentSchemas[string], 'outputSchema'>,
+  component: Pick<ComponentDefinitions[string], 'schema'>,
   metadata: UIToolMetadata,
   update: ComponentStateUpdate<object | undefined>
 ): UIToolMetadata => {
   const previous =
     metadata.componentOutputState === undefined
       ? undefined
-      : component.outputSchema?.parse(metadata.componentOutputState);
+      : component.schema?.output?.parse(metadata.componentOutputState);
   const next = typeof update === 'function' ? update(previous) : update;
   const value =
     next === undefined
       ? undefined
-      : z.json().parse(component.outputSchema?.parse(next));
+      : z.json().parse(component.schema?.output?.parse(next));
   if (isSameDraftValue(metadata.componentOutputState, value)) return metadata;
 
   const { componentOutputState: _previous, ...retainedMetadata } = metadata;

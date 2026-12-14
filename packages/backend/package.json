@@ -19,9 +19,9 @@
       "types": "./dist/api-contracts.d.ts",
       "default": "./dist/api-contracts.js"
     },
-    "./component-schemas": {
-      "types": "./dist/component-schemas.d.ts",
-      "default": "./dist/component-schemas.js"
+    "./component-definitions": {
+      "types": "./dist/component-definitions.d.ts",
+      "default": "./dist/component-definitions.js"
     },
     "./trim-messages-for-agent": {
       "types": "./dist/trim-messages-for-agent.d.ts",

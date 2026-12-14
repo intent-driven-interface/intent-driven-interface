@@ -1,5 +1,5 @@
 import {
-  defineComponent,
+  defineComponentGraphic,
   type ComponentInputOf,
 } from '@intent-driven-interface/frontend';
 import {
@@ -21,9 +21,9 @@ import {
 import { useBank } from '../../domain/bank-context';
 import { formatCurrency, parseDollarsToCents } from '../../domain/currency';
 import { Button } from '../../ui/button';
-import { transferSchema, type TransferOutcome } from './transfer.schema';
+import { transferComponent, type TransferOutcome } from './transfer.component';
 
-type TransferInput = ComponentInputOf<typeof transferSchema>;
+type TransferInput = ComponentInputOf<typeof transferComponent>;
 type TransferDetails = Omit<TransferRequest, 'confirmed'>;
 type TransferReceipt = Extract<TransferOutcome, { status: 'confirmed' }>;
 type TransferRejection = Extract<TransferResult, { ok: false }>['reason'];
@@ -151,26 +151,29 @@ function formatTransferSummary({
     .join(' ');
 }
 
-export const transfer = defineComponent<typeof transferSchema>({
-  componentSummary: function TransferComponentSummary({ componentInput }) {
+export const transferGraphic = defineComponentGraphic<
+  typeof transferComponent
+>({
+  closed: function TransferClosed({ componentInput, componentOutput }) {
     const details = formatTransferSummary(componentInput);
     return (
-      <span>
-        {details
-          ? `${transferSchema.title} · ${details}`
-          : transferSchema.title}
-      </span>
+      <>
+        <span>
+          {details
+            ? `${transferComponent.title} · ${details}`
+            : transferComponent.title}
+        </span>
+        {componentOutput && (
+          <span className="mt-2 block text-muted-foreground">
+            {componentOutput.status === 'cancelled'
+              ? 'Transfer cancelled'
+              : `${transferComplete} · ${formatTransferSummary(componentOutput)}`}
+          </span>
+        )}
+      </>
     );
   },
-  outputSummary: function TransferOutputSummary(output) {
-    if (output.status === 'cancelled') return <span>Transfer cancelled</span>;
-    return (
-      <span>
-        {transferComplete} · {formatTransferSummary(output)}
-      </span>
-    );
-  },
-  component: function Transfer({
+  open: function Transfer({
     componentInput,
     componentOutput,
     setComponentInput,
@@ -258,7 +261,10 @@ export const transfer = defineComponent<typeof transferSchema>({
       )
         return;
       setError(undefined);
-      const result = confirmTransfer({ ...reviewedTransfer, confirmed: true });
+      const result = confirmTransfer({
+        ...reviewedTransfer,
+        confirmed: true,
+      });
       if (!result.ok) {
         setError({ reason: result.reason });
         return;
@@ -331,7 +337,7 @@ export const transfer = defineComponent<typeof transferSchema>({
             ? transferComplete
             : reviewedTransfer
               ? reviewTransfer
-              : transferSchema.title}
+              : transferComponent.title}
         </h3>
 
         {receipt ? (
@@ -388,7 +394,8 @@ export const transfer = defineComponent<typeof transferSchema>({
                       const draft = event.currentTarget.value;
                       const nextAmountCents = parsePositiveCents(draft);
                       setAmountDraft(draft);
-                      if (nextAmountCents === amountCents) setError(undefined);
+                      if (nextAmountCents === amountCents)
+                        setError(undefined);
                       else updateInput({ amountCents: nextAmountCents });
                     }}
                     className={fieldClassName}

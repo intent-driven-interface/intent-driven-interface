@@ -1,27 +1,32 @@
 'use client';
 
-import { defineComponent } from '@intent-driven-interface/frontend';
+import { defineComponentGraphic } from '@intent-driven-interface/frontend';
 import { useId } from 'react';
 import { useBank } from '../../domain/bank-context';
 import { Button } from '../../ui/button';
 import { PurchaseLocations } from '../purchase-locations';
 import {
   PURCHASE_DETAILS_COMPONENT_ID,
-  type purchaseDetailsSchema,
-} from './purchase-details.schema';
+  type purchaseDetailsComponent,
+} from './purchase-details.component';
 import {
   PurchaseFilterControls,
   getFilteredPurchases,
   getPurchaseCategoryLabel,
   getPurchaseMonthLabel,
 } from './purchase-filters';
-import type { purchaseMapSchema } from './purchase-map.schema';
-import { SPENDING_COMPONENT_ID, type spendingSchema } from './spending.schema';
+import type { purchaseMapComponent } from './purchase-map.component';
+import {
+  SPENDING_COMPONENT_ID,
+  type spendingComponent,
+} from './spending.component';
 
 const mapTitle = 'Purchase map';
 
-export const purchaseMap = defineComponent<typeof purchaseMapSchema>({
-  component: function PurchaseMapCard({
+export const purchaseMapGraphic = defineComponentGraphic<
+  typeof purchaseMapComponent
+>({
+  open: function PurchaseMapCard({
     componentInput,
     setComponentInput,
     useOpenComponent,
@@ -33,8 +38,8 @@ export const purchaseMap = defineComponent<typeof purchaseMapSchema>({
       componentInput
     );
     const openComponent = useOpenComponent<{
-      [SPENDING_COMPONENT_ID]: typeof spendingSchema;
-      [PURCHASE_DETAILS_COMPONENT_ID]: typeof purchaseDetailsSchema;
+      [SPENDING_COMPONENT_ID]: typeof spendingComponent;
+      [PURCHASE_DETAILS_COMPONENT_ID]: typeof purchaseDetailsComponent;
     }>();
 
     return (
@@ -54,7 +59,9 @@ export const purchaseMap = defineComponent<typeof purchaseMapSchema>({
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => openComponent(SPENDING_COMPONENT_ID, componentInput)}
+            onClick={() =>
+              openComponent(SPENDING_COMPONENT_ID, componentInput)
+            }
           >
             View spending
           </Button>
@@ -78,7 +85,7 @@ export const purchaseMap = defineComponent<typeof purchaseMapSchema>({
       </section>
     );
   },
-  componentSummary: function PurchaseMapSummary({
+  closed: function PurchaseMapClosed({
     componentInput: { month, category },
   }) {
     return (

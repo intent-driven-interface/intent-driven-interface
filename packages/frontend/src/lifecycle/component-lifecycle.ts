@@ -1,7 +1,7 @@
 import { type IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
 import { type ToolUIPart } from 'ai';
 
-import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import type { ComponentDefinitions } from '@intent-driven-interface/backend/component-definitions';
 import { type NotifyMessageUpdate } from '../transport/use-message-updates.js';
 import { finalizeDisplacedComponents } from './component-displacement.js';
 import {
@@ -75,7 +75,7 @@ export const updateComponentPart = (
     : Promise.resolve();
 };
 
-/** Leaves the live view and its draft untouched if the message update fails. */
+/** Leaves the open graphic and its draft untouched if the message update fails. */
 export const commitComponentClosure = (
   setMessages: SetMessages,
   toolCallId: string,
@@ -112,13 +112,13 @@ export const commitComponentClosure = (
 const closeComponents = (
   setMessages: SetMessages,
   notifyMessageUpdate: NotifyMessageUpdate,
-  componentSchemas: ComponentSchemas,
+  componentDefinitions: ComponentDefinitions,
   keepLatest: boolean
 ): Promise<void> => {
   let changedMessages: IDIChatMessage[] = [];
   setMessages((messages) => {
     const { nextMessages, changedMessages: displacedMessages } =
-      finalizeDisplacedComponents(messages, componentSchemas, keepLatest);
+      finalizeDisplacedComponents(messages, componentDefinitions, keepLatest);
     changedMessages = displacedMessages;
     return nextMessages;
   });
@@ -131,14 +131,19 @@ const closeComponents = (
 export const closeOpenComponents = (
   setMessages: SetMessages,
   notifyMessageUpdate: NotifyMessageUpdate,
-  componentSchemas: ComponentSchemas
+  componentDefinitions: ComponentDefinitions
 ): Promise<void> =>
-  closeComponents(setMessages, notifyMessageUpdate, componentSchemas, false);
+  closeComponents(
+    setMessages,
+    notifyMessageUpdate,
+    componentDefinitions,
+    false
+  );
 
-/** On restore/stream completion, only the last chat part may remain live. */
+/** On restore/stream completion, only the last chat part may remain open. */
 export const closeInactiveComponents = (
   setMessages: SetMessages,
   notifyMessageUpdate: NotifyMessageUpdate,
-  componentSchemas: ComponentSchemas
+  componentDefinitions: ComponentDefinitions
 ): Promise<void> =>
-  closeComponents(setMessages, notifyMessageUpdate, componentSchemas, true);
+  closeComponents(setMessages, notifyMessageUpdate, componentDefinitions, true);

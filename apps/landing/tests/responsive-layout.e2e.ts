@@ -76,7 +76,7 @@ test('320px phone layout keeps page content in view and code scrolls locally', a
   await page.goto('/');
   await expectResponsiveLayout(page, narrowPhoneWidth);
 
-  for (const filename of ['bookings.schema.ts', 'bookings.tsx']) {
+  for (const filename of ['bookings.component.ts', 'bookings.graphic.tsx']) {
     const code = page.getByRole('region', { name: filename });
     await expectUnclipped(code);
     const scrollArea = await code.evaluate((element) => ({
@@ -98,7 +98,7 @@ test('phone rotation switches the pinned sidebar without losing the preview', as
   await page.goto('/');
   await page.getByRole('link', { name: 'How it works' }).tap();
   const demo = showcase(page);
-  const sidebar = demo.getByRole('complementary', { name: 'Pinned views' });
+  const sidebar = demo.getByRole('complementary', { name: 'Pinned' });
   const campaign = demo
     .getByRole('list', { name: 'Conversation' })
     .getByRole('heading', { name: 'Maintenance campaign' });

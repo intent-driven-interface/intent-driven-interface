@@ -1,10 +1,10 @@
 import type {
-  ComponentSchema,
-  ComponentSchemas,
+  ComponentDefinition,
+  ComponentDefinitions,
   ComponentInputOf,
-} from '@intent-driven-interface/backend/component-schemas';
+  ComponentOutputOf,
+} from '@intent-driven-interface/backend/component-definitions';
 import type { ComponentType } from 'react';
-import type { z } from 'zod';
 
 /** A complete state replacement or an updater based on the latest local state. */
 export type ComponentStateUpdate<STATE> = STATE | ((previous: STATE) => STATE);
@@ -16,14 +16,14 @@ export type CloseComponentOptions<OUTPUT = undefined> = {
   ? { setComponentOutput?: never }
   : { setComponentOutput?: OUTPUT });
 
-/** Live views and summaries receive only the latest effective input. */
-export type ComponentSummaryProps<INPUT, OUTPUT> = {
+/** The closed graphic receives the latest input and the final output, never live data. */
+export type ComponentClosedProps<INPUT, OUTPUT> = {
   componentInput: INPUT;
 } & ([OUTPUT] extends [undefined] ? unknown : { componentOutput?: OUTPUT });
 
 /** Draft setters leave the original invocation and finalized output untouched. */
-export type ComponentRuntimeProps<INPUT, OUTPUT> = Pick<
-  ComponentSummaryProps<INPUT, OUTPUT>,
+export type ComponentOpenProps<INPUT, OUTPUT> = Pick<
+  ComponentClosedProps<INPUT, OUTPUT>,
   'componentInput'
 > & {
   setComponentInput: (update: ComponentStateUpdate<INPUT>) => void;
@@ -53,56 +53,53 @@ export type OpenComponentOptions = {
 /**
  * Opens a registered component with new input, without calling the LLM.
  */
-export type OpenComponent<Schemas extends ComponentSchemas> = <
-  K extends Extract<keyof Schemas, string>,
+export type OpenComponent<Definitions extends ComponentDefinitions> = <
+  K extends Extract<keyof Definitions, string>,
 >(
   componentId: K,
-  ...options: IsEmptyObject<ComponentInputOf<Schemas[K]>> extends true
-    ? [input?: ComponentInputOf<Schemas[K]>, options?: OpenComponentOptions]
-    : [input: ComponentInputOf<Schemas[K]>, options?: OpenComponentOptions]
+  ...options: IsEmptyObject<ComponentInputOf<Definitions[K]>> extends true
+    ? [input?: ComponentInputOf<Definitions[K]>, options?: OpenComponentOptions]
+    : [input: ComponentInputOf<Definitions[K]>, options?: OpenComponentOptions]
 ) => void;
 
 type UseOpenComponent = <
-  Schemas extends ComponentSchemas,
->() => OpenComponent<Schemas>;
+  Definitions extends ComponentDefinitions,
+>() => OpenComponent<Definitions>;
 
-export type { ComponentInputOf };
+export type { ComponentInputOf, ComponentOutputOf };
 
-type ComponentOutputOf<S extends ComponentSchema> = S extends {
-  outputSchema: z.ZodType<infer Output extends object>;
-}
-  ? Output
-  : undefined;
-
-/** React bindings for a single schema; output controls exist only for declared outputs. */
-export type ComponentFor<S extends ComponentSchema> = {
-  component: ComponentType<
-    ComponentRuntimeProps<ComponentInputOf<S>, ComponentOutputOf<S>>
+/** A component's React graphic; output controls exist only for declared outputs. */
+export type ComponentGraphicFor<Definition extends ComponentDefinition> = {
+  /** Rendered while the instance is open. */
+  open: ComponentType<
+    ComponentOpenProps<
+      ComponentInputOf<Definition>,
+      ComponentOutputOf<Definition>
+    >
   >;
-  componentSummary: ComponentType<
-    ComponentSummaryProps<ComponentInputOf<S>, ComponentOutputOf<S>>
+  /** Rendered after the instance closes, and for pins that have no output. */
+  closed: ComponentType<
+    ComponentClosedProps<
+      ComponentInputOf<Definition>,
+      ComponentOutputOf<Definition>
+    >
   >;
-  outputSummary?: S extends {
-    outputSchema: z.ZodType<infer Output extends object>;
-  }
-    ? ComponentType<Output>
-    : never;
 };
 
-/** A matching React binding for every ID in the host's schema catalog. */
-export type ComponentsFor<Schemas extends ComponentSchemas> = {
-  readonly [Id in keyof Schemas]: ComponentFor<Schemas[Id]>;
+/** A matching React graphic for every ID in the host's definition registry. */
+export type ComponentGraphicsFor<Definitions extends ComponentDefinitions> = {
+  readonly [Id in keyof Definitions]: ComponentGraphicFor<Definitions[Id]>;
 };
 
-/** Contextually type separately authored views without importing a runtime schema. */
-export function defineComponent<S extends ComponentSchema>(
-  views: ComponentFor<S>
-): ComponentFor<S> {
-  return views;
+/** Contextually type a separately authored graphic without importing a runtime definition. */
+export function defineComponentGraphic<Definition extends ComponentDefinition>(
+  definition: ComponentGraphicFor<Definition>
+): ComponentGraphicFor<Definition> {
+  return definition;
 }
 
-/** Erased render boundary: schemas validate heterogeneous component payloads at runtime. */
-export type ComponentRenderProps<T extends ComponentSchema> = {
+/** Erased render boundary: definitions validate heterogeneous component payloads at runtime. */
+export type ComponentRenderProps<T extends ComponentDefinition> = {
   componentInput: ComponentInputOf<T>;
   componentOutput?: unknown;
   setComponentInput: (update: ComponentStateUpdate<object>) => void;

@@ -38,7 +38,7 @@ test('awaits one component update before returning 204 without running the model
   const updates = [];
   const agent = new IDIAgent({
     model,
-    componentSchemas: {},
+    componentDefinitions: {},
     beforeGenerate() {
       assert.fail('component updates must not call beforeGenerate');
     },
@@ -70,7 +70,7 @@ test('returns 204 for a valid component update without a callback', async () => 
   const model = new MockLanguageModelV4();
   const response = await new IDIAgent({
     model,
-    componentSchemas: {},
+    componentDefinitions: {},
   }).handleChatRequest(createChatRequest({ message: componentMessage }));
 
   assert.equal(response.status, 204);
@@ -135,7 +135,7 @@ describe('rejects invalid chat bodies with 400 before persistence or generation'
   test.each(Object.entries(invalidBodies))('%s', async (_name, body) => {
     const model = new MockLanguageModelV4();
     const updates = [];
-    const agent = new IDIAgent({ model, componentSchemas: {} });
+    const agent = new IDIAgent({ model, componentDefinitions: {} });
 
     const response = await agent.handleChatRequest(createChatRequest(body), {
       onMessageUpdate: (message) => updates.push(message),
@@ -148,7 +148,6 @@ describe('rejects invalid chat bodies with 400 before persistence or generation'
   });
 });
 
-
 describe('returns a generic 500 when a write fails before generation', () => {
   const requests = {
     'component update': { message: componentMessage },
@@ -158,7 +157,7 @@ describe('returns a generic 500 when a write fails before generation', () => {
   test.each(Object.entries(requests))('%s', async (_name, request) => {
     const model = new MockLanguageModelV4();
     const updates = [];
-    const agent = new IDIAgent({ model, componentSchemas: {} });
+    const agent = new IDIAgent({ model, componentDefinitions: {} });
 
     const response = await agent.handleChatRequest(createChatRequest(request), {
       async onMessageUpdate(message) {
@@ -180,7 +179,7 @@ test('returns a beforeGenerate rejection before saving or calling the model', as
   const model = new MockLanguageModelV4();
   const agent = new IDIAgent({
     model,
-    componentSchemas: {},
+    componentDefinitions: {},
     beforeGenerate({ messages }) {
       assert.deepEqual(messages, [userMessage]);
       throw new IDIRequestError(403, 'Generation is unavailable');
@@ -202,7 +201,7 @@ test('returns a beforeGenerate rejection before saving or calling the model', as
 test('accepts a component update at the byte limit and rejects an over-limit update', async () => {
   const model = new MockLanguageModelV4();
   const updates = [];
-  const agent = new IDIAgent({ model, componentSchemas: {} });
+  const agent = new IDIAgent({ model, componentDefinitions: {} });
   const json = JSON.stringify({ message: componentMessage });
   const encoder = new globalThis.TextEncoder();
   const weekOf =

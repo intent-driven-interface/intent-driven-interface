@@ -4,17 +4,18 @@ export { z as schema } from 'zod';
 export { defineInitialMessages } from './chat/define-initial-messages.js';
 
 export {
-  defineComponent,
+  defineComponentGraphic,
   type CloseComponentOptions,
-  type ComponentFor,
-  type ComponentsFor,
+  type ComponentGraphicFor,
+  type ComponentGraphicsFor,
+  type ComponentClosedProps,
   type ComponentInputOf,
-  type ComponentRuntimeProps,
+  type ComponentOutputOf,
+  type ComponentOpenProps,
   type ComponentStateUpdate,
-  type ComponentSummaryProps,
   type OpenComponent,
   type OpenComponentOptions,
-} from './component-map/define-component.js';
+} from './component-map/define-component-graphic.js';
 export {
   type ComponentRenderUIPart,
   type IDIRenderMessage,

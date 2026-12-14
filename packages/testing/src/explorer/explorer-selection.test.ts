@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import {
-  defineComponentSchema,
+  defineComponent,
   schema as z,
-} from '@intent-driven-interface/backend/component-schemas';
+} from '@intent-driven-interface/backend/component-definitions';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -14,12 +14,14 @@ import {
   writeSelection,
 } from './explorer-selection.js';
 
-const componentSchemas = {
-  note: defineComponentSchema({
+const componentDefinitions = {
+  note: defineComponent({
     title: 'Sticky note',
-    inputSchema: z.object({ title: z.string() }),
+    schema: {
+      input: z.object({ title: z.string() }),
+    },
   }),
-  transfer: defineComponentSchema({}),
+  transfer: defineComponent({}),
 };
 
 const scenarioEntry = (name: string) => ({
@@ -28,7 +30,7 @@ const scenarioEntry = (name: string) => ({
   initialMessages: [],
 });
 
-const catalog = createCatalog(componentSchemas, {
+const catalog = createCatalog(componentDefinitions, {
   note: {
     greeting: scenarioEntry('Greeting'),
     farewell: scenarioEntry('Farewell'),

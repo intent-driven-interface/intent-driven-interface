@@ -1,8 +1,8 @@
 import type { IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
 import type {
-  ComponentSchema,
-  ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
+  ComponentDefinition,
+  ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
 
 type ScenarioEntry = {
   readonly name: string;
@@ -10,8 +10,8 @@ type ScenarioEntry = {
   readonly initialMessages: IDIChatMessage[];
 };
 
-export type ExplorerScenarios<Schemas extends ComponentSchemas> = {
-  readonly [ComponentId in keyof Schemas]?: Readonly<
+export type ExplorerScenarios<Definitions extends ComponentDefinitions> = {
+  readonly [ComponentId in keyof Definitions]?: Readonly<
     Record<string, ScenarioEntry>
   >;
 };
@@ -23,7 +23,7 @@ export type NamedScenario = ScenarioEntry & { id: string };
 export type ExplorerComponent = {
   id: string;
   title: string;
-  schema: ComponentSchema;
+  definition: ComponentDefinition;
   scenarios: NamedScenario[];
 };
 
@@ -34,13 +34,13 @@ const scenarioParameter = 'scenario';
 
 /** List every registered component, in registry order, with its named scenarios. */
 export function createCatalog(
-  componentSchemas: ComponentSchemas,
-  scenarios: ExplorerScenarios<ComponentSchemas>
+  componentDefinitions: ComponentDefinitions,
+  scenarios: ExplorerScenarios<ComponentDefinitions>
 ): ExplorerComponent[] {
-  return Object.entries(componentSchemas).map(([id, schema]) => ({
+  return Object.entries(componentDefinitions).map(([id, definition]) => ({
     id,
-    title: schema.title ?? id,
-    schema,
+    title: definition.title ?? id,
+    definition,
     scenarios: Object.entries(
       (Object.hasOwn(scenarios, id) ? scenarios[id] : undefined) ?? {}
     ).map(([scenarioId, scenario]) => ({ ...scenario, id: scenarioId })),

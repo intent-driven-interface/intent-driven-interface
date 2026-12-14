@@ -7,17 +7,18 @@ import {
 } from 'ai';
 
 import type {
-  ComponentSchema,
-  ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
+  ComponentDefinition,
+  ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
 import {
-  type ComponentsFor,
+  type ComponentGraphicsFor,
   type ComponentRenderProps,
   type ComponentInputOf,
-} from '../component-map/define-component.js';
+  type ComponentOutputOf,
+} from '../component-map/define-component-graphic.js';
 
 /** Message with renderable parts for the host's chat UI. */
-export type IDIRenderMessage<Schemas extends ComponentSchemas> = Pick<
+export type IDIRenderMessage<Definitions extends ComponentDefinitions> = Pick<
   IDIChatMessage,
   'id' | 'role' | 'metadata'
 > & {
@@ -25,29 +26,32 @@ export type IDIRenderMessage<Schemas extends ComponentSchemas> = Pick<
     | StepStartUIPart
     | ReasoningUIPart
     | TextUIPart
-    | ComponentRenderUIPart<Schemas>
+    | ComponentRenderUIPart<Definitions>
   >;
 };
 
 export type ComponentRenderUIPart<
-  Schemas extends ComponentSchemas,
-  K extends Extract<keyof Schemas, string> = Extract<keyof Schemas, string>,
+  Definitions extends ComponentDefinitions,
+  K extends Extract<keyof Definitions, string> = Extract<
+    keyof Definitions,
+    string
+  >,
 > = {
   type: 'render-component';
   componentId: K;
   toolState: ToolUIPart['state'];
-  /** Render the live view when true and the summary otherwise, independent of SDK tool state. */
-  isLive: boolean;
-  componentProps: ComponentRenderProps<Schemas[K]>;
+  /** Render `graphic.open` when true and `graphic.closed` otherwise, independent of SDK tool state. */
+  isOpen: boolean;
+  componentProps: ComponentRenderProps<Definitions[K]>;
   /** Current input: the full replacement if edited, otherwise the initial input. */
-  componentInput: ComponentInputOf<Schemas[K]>;
+  componentInput: ComponentInputOf<Definitions[K]>;
   /** Original input for this invocation, unchanged by edits. */
-  componentInputInitial: ComponentInputOf<Schemas[K]>;
-  /** Draft while open; finalized output once closed. */
-  componentOutput?: unknown;
+  componentInputInitial: ComponentInputOf<Definitions[K]>;
+  /** Validated draft while open; validated final output once closed. */
+  componentOutput?: ComponentOutputOf<Definitions[K]>;
+  graphic: ComponentGraphicsFor<Definitions>[K];
   _toolCall: Omit<ToolUIPart, 'input'>;
-} & ComponentSchema &
-  Schemas[K] &
-  ComponentsFor<Schemas>[K];
+} & ComponentDefinition &
+  Definitions[K];
 
 export { type TextUIPart };

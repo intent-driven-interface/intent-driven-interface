@@ -21,8 +21,8 @@ import {
   type IDIChatMessage,
   useIDI,
 } from '@intent-driven-interface/frontend';
-import { componentSchemas } from './components/idi/component-schemas';
-import { components } from './components/idi/components';
+import { componentDefinitions } from './components/idi/component-definitions';
+import { componentGraphics } from './components/idi/component-graphics';
 import {
   createDemoPin,
   maxDemoPins,
@@ -105,8 +105,8 @@ export function App({
 
   const { messages, error, sendMessage, status, openComponent } = useIDI({
     backend,
-    componentSchemas,
-    components,
+    componentDefinitions,
+    componentGraphics,
     initialMessages,
   });
 

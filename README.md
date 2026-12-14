@@ -1,6 +1,6 @@
 # Intent-Driven Interface
 
-**Intent-Driven Interface (IDI) turns natural-language requests into focused interactions with React components.**
+**Intent-Driven Interface (IDI) turns natural-language requests into focused interactions with your app’s components.**
 
 Instead of sending people to a page full of controls, IDI opens a component built for the task they asked for. If someone asks to see this month’s expenses, IDI can open the expenses component with its month filter already set to the current month. When a component produces a result, the app can pass it back to the model to continue the conversation.
 
@@ -13,14 +13,14 @@ Your app provides the components and controls what data it shares with the model
 ## Set up IDI
 
 - **[Set up with a coding agent](#add-skills-to-your-coding-agent).** Register the IDI skills, then ask your agent to integrate IDI into your app.
-- **[Set up manually](#manual-setup).** Define a component schema, connect a server endpoint, and render a React component in chat.
+- **[Set up manually](#manual-setup).** Define a component, connect a server endpoint, and render its graphic in chat.
 
 ## Add skills to your coding agent
 
 IDI provides two skills for your coding agent:
 
 - `idi-setup` helps integrate IDI into your app.
-- `idi-components` helps build, preview, and test the React components IDI opens.
+- `idi-components` helps build, preview, and test the components IDI opens.
 
 From the directory containing your app’s `package.json`, install the skills package:
 
@@ -66,61 +66,63 @@ npm install @intent-driven-interface/frontend @intent-driven-interface/backend r
 
 _Your app owns authentication, storage, domain data, and the React UI. IDI manages the active conversation in the browser, streams model responses, and lets the model choose from the components your app registers._
 
-### 1. Create component schemas
+### 1. Define components
 
 **Your coding agent can build and maintain IDI components for you.** [Add the IDI skills](#add-skills-to-your-coding-agent), then tell your agent what users should be able to see or do.
 
-Say a user asks, “Show my expenses for April 2026.” The model can pick the `expenses` component and supply `{ month: '2026-04' }`. Define its contract in a server-safe module that both the server and the React client can import. Keep React views, credentials, and server-only dependencies out of this module.
+Say a user asks, “Show my expenses for April 2026.” The model can pick the `expenses` component and supply `{ month: '2026-04' }`. A component is everything IDI needs to open it. Start with its definition: a server-safe module that both the server and the React client can import. Keep React code, credentials, and server-only dependencies out of this module.
 
 ```ts
-// expenses.schema.ts
+// expenses.component.ts
 import {
-  defineComponentSchema,
+  defineComponent,
   schema,
-} from '@intent-driven-interface/backend/component-schemas';
+} from '@intent-driven-interface/backend/component-definitions';
 
-export const expensesSchema = defineComponentSchema({
+export const expensesDefinition = defineComponent({
   title: 'Show expenses',
   description: 'Show expenses for the requested month.',
-  inputSchema: schema.object({
-    month: schema
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-      .describe('Month in YYYY-MM format'),
-  }),
+  schema: {
+    input: schema.object({
+      month: schema
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+        .describe('Month in YYYY-MM format'),
+    }),
+  },
 });
 ```
 
-`title` and `description` tell the model when to open the component. `inputSchema` tells it what to pass. Omit it when the component takes no arguments; the view receives `{}`. `schema` re-exports [Zod](https://zod.dev). Keep fields required for strict tool inputs; use `.nullable()` when a value can be unset rather than making it optional or giving it a default. Add `inputExamples` if a valid input would be hard to guess.
+`title` and `description` tell the model when to open the component. `schema.input` tells it what to pass. Omit it when the component takes no arguments. Add `schema.output` if the component produces a result. The `schema` import re-exports [Zod](https://zod.dev). Keep fields required for strict tool inputs; use `.nullable()` when a value can be unset rather than making it optional or giving it a default. Add `schema.inputExamples` if a valid input would be hard to guess.
 
-Collect your schemas in an object keyed by component ID. Keep each ID stable: [saved messages](docs/chat-history-and-pins.md#resume-a-chat) and [pins](docs/chat-history-and-pins.md#pin-a-component) use it to find the component, so you can change the display title without renaming the key.
+Collect your definitions in an object keyed by component ID. Keep each ID stable: [saved messages](docs/chat-history-and-pins.md#resume-a-chat) and [pins](docs/chat-history-and-pins.md#pin-a-component) use it to find the component, so you can change the display title without renaming the key.
 
 ```ts
-// component-schemas.ts
-import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
-import { expensesSchema } from './expenses.schema';
-import { accountBalancesSchema } from './account-balances.schema';
-import { upcomingBillsSchema } from './upcoming-bills.schema';
+// component-definitions.ts
+import type { ComponentDefinitions } from '@intent-driven-interface/backend/component-definitions';
+import { expensesDefinition } from './expenses.component';
+import { accountBalancesDefinition } from './account-balances.component';
+import { upcomingBillsDefinition } from './upcoming-bills.component';
 
-export const componentSchemas = {
-  expenses: expensesSchema,
-  accountBalances: accountBalancesSchema,
-  upcomingBills: upcomingBillsSchema,
-} satisfies ComponentSchemas;
+export const componentDefinitions = {
+  expenses: expensesDefinition,
+  accountBalances: accountBalancesDefinition,
+  upcomingBills: upcomingBillsDefinition,
+} satisfies ComponentDefinitions;
 ```
 
 ### 2. Create a server endpoint
 
-Configure an `IDIAgent` with the shared `componentSchemas` and your model. The server builds the model’s component tools from these schemas; the browser sends messages, not component definitions.
+Configure an `IDIAgent` with the shared `componentDefinitions` and your model. The server builds the model’s component tools from these definitions; the browser sends messages, not definitions.
 
 ```ts
 import { IDIAgent, gateway } from '@intent-driven-interface/backend';
 import { getUserFromRequest } from './auth';
-import { componentSchemas } from './component-schemas';
+import { componentDefinitions } from './component-definitions';
 import { messagesTable } from './db';
 
 const agent = new IDIAgent({
-  componentSchemas,
+  componentDefinitions,
   model: gateway('openai/gpt-oss-20b'),
   providerOptions: { gateway: { order: ['groq'], sort: 'ttft' } },
   instructions: 'Be a kind, quick-witted guide. Help first, joke when it fits.',
@@ -156,63 +158,65 @@ Before calling the model, IDI calls `onMessageUpdate` for the last submitted mes
 
 Use the message ID to insert or update the record in your app’s storage, and preserve `message.metadata.timestamp` when restoring saved messages as `initialMessages`. For an ephemeral chat, omit the callback; IDI does not save messages itself.
 
-### 3. Register React components
+### 3. Register component graphics
 
-Use `defineComponent` with the schema type to define the live view and its history summary.
+Use `defineComponentGraphic` with the definition’s type to define what the component shows while open and after it closes.
 
 ```tsx
-// expenses.tsx
-import { defineComponent } from '@intent-driven-interface/frontend';
+// expenses.graphic.tsx
+import { defineComponentGraphic } from '@intent-driven-interface/frontend';
 import { ExpenseList } from './expense-list';
-import type { expensesSchema } from './expenses.schema';
+import type { expensesDefinition } from './expenses.component';
 
-export const expenses = defineComponent<typeof expensesSchema>({
-  component: ({ componentInput }) => (
+export const expensesGraphic = defineComponentGraphic<
+  typeof expensesDefinition
+>({
+  open: ({ componentInput }) => (
     <section>
       <h2>Expenses for {componentInput.month}</h2>
       <ExpenseList month={componentInput.month} />
     </section>
   ),
-  componentSummary: ({ componentInput }) => (
+  closed: ({ componentInput }) => (
     <span>Expenses: {componentInput.month}</span>
   ),
 });
 ```
 
-While the component is open, your app’s `ExpenseList` shows individual expenses for the selected month. After the component closes, `componentSummary` shows the selected month in the conversation. If the component schema defines an `outputSchema`, the React definition can also include an `outputSummary` to render the result.
+While the component is open, `open` uses your app’s `ExpenseList` to show individual expenses for the selected month. After the component closes, `closed` shows the selected month in the conversation. It receives the input and, if the definition declares `schema.output`, the final output, so it can show the result too.
 
-Register each React definition under the same ID as its schema. `ComponentsFor<typeof componentSchemas>` checks the matching keys and types.
+Register each graphic under the same ID as its definition. `ComponentGraphicsFor<typeof componentDefinitions>` checks the matching keys and types.
 
 ```ts
-// components.ts
-import type { ComponentsFor } from '@intent-driven-interface/frontend';
-import type { componentSchemas } from './component-schemas';
-import { expenses } from './expenses';
-import { accountBalances } from './account-balances';
-import { upcomingBills } from './upcoming-bills';
+// component-graphics.ts
+import type { ComponentGraphicsFor } from '@intent-driven-interface/frontend';
+import type { componentDefinitions } from './component-definitions';
+import { expensesGraphic } from './expenses.graphic';
+import { accountBalancesGraphic } from './account-balances.graphic';
+import { upcomingBillsGraphic } from './upcoming-bills.graphic';
 
-export const components: ComponentsFor<typeof componentSchemas> = {
-  expenses,
-  accountBalances,
-  upcomingBills,
-};
+export const componentGraphics = {
+  expenses: expensesGraphic,
+  accountBalances: accountBalancesGraphic,
+  upcomingBills: upcomingBillsGraphic,
+} satisfies ComponentGraphicsFor<typeof componentDefinitions>;
 ```
 
 ### 4. Connect and render the conversation
 
-Call `useIDI` inside your React chat component. It returns `messages` to render, `sendMessage` to send the user’s input, and `status` to track the response.
+Call `useIDI` inside your chat UI. It returns `messages` to render, `sendMessage` to send the user’s input, and `status` to track the response.
 
 - Set `backend.url` to your `POST` endpoint (`/api/idi` in this example).
-- Pass the shared `componentSchemas` and the matching React `components` to `useIDI`.
-- Render the live component when `part.isLive` is `true` and its summary otherwise.
+- Pass the shared `componentDefinitions` and the matching `componentGraphics` to `useIDI`.
+- Render `part.graphic.open` when `part.isOpen` is `true` and `part.graphic.closed` otherwise.
 - Show a loading indicator while waiting for the reply (`submitted`) or receiving it (`streaming`).
 
 ```tsx
 'use client';
 
 import { useIDI, type IDIChatMessage } from '@intent-driven-interface/frontend';
-import { componentSchemas } from './component-schemas';
-import { components } from './components';
+import { componentDefinitions } from './component-definitions';
+import { componentGraphics } from './component-graphics';
 
 export function Chat({
   initialMessages,
@@ -220,8 +224,8 @@ export function Chat({
   initialMessages?: IDIChatMessage[];
 }) {
   const { messages, sendMessage, status, error } = useIDI({
-    componentSchemas,
-    components,
+    componentDefinitions,
+    componentGraphics,
     backend: { url: '/api/idi' },
     initialMessages,
   });
@@ -238,14 +242,17 @@ export function Chat({
               if (part.type === 'text') return part.text;
               if (part.type !== 'render-component') return null;
 
-              // Component is live and interactive
-              if (part.isLive)
-                return <part.component key={index} {...part.componentProps} />;
+              // Component is open and interactive
+              if (part.isOpen)
+                return (
+                  <part.graphic.open key={index} {...part.componentProps} />
+                );
 
               return (
-                <part.componentSummary
+                <part.graphic.closed
                   key={index}
                   componentInput={part.componentInput}
+                  componentOutput={part.componentOutput}
                 />
               );
             })}
@@ -271,20 +278,20 @@ export function Chat({
 
 #### Reopen a component
 
-To let users reopen a closed component, take `openComponent` from the same `useIDI` hook. Show this button beside the summary. If [`disableStandaloneOpen`](docs/follow-up-components.md#control-how-components-open) is set, show just the summary.
+To let users reopen a closed component, take `openComponent` from the same `useIDI` hook. Show this button beside the closed graphic. If [`openBy.user`](docs/follow-up-components.md#control-how-components-open) is `false`, show just the closed graphic.
 
 ```tsx
 ...
 
 const { messages, sendMessage, status, openComponent } = useIDI({
-  componentSchemas,
-  components,
+  componentDefinitions,
+  componentGraphics,
   backend: { url: '/api/idi' },
 });
 
 ...
 
-{!part.disableStandaloneOpen && (
+{part.openBy?.user !== false && (
   <button
     type="button"
     disabled={status === 'submitted' || status === 'streaming'}
@@ -297,18 +304,18 @@ const { messages, sendMessage, status, openComponent } = useIDI({
 ...
 ```
 
-Reopening adds a new instance at the end of the chat without asking the model. The original summary stays in place. If the user changed the month from April to May, the new instance starts with May as its initial input. No override or output carries over.
+Reopening adds a new instance at the end of the chat without asking the model. The original closed graphic stays in place. If the user changed the month from April to May, the new instance starts with May as its initial input. No override or output carries over.
 
 ---
 
 ## Component lifecycle
 
-1. **Open.** Only the last part of the latest message can remain live. The model can open a component by ending its reply with a call to it, or your app can open one directly with `openComponent`. IDI omits live views from the render parts while a reply is pending or streaming, or when their message still contains a streaming part. Render the live view when `part.isLive` is `true` and its summary otherwise.
-2. **Edit.** `setComponentInput` replaces the whole current input (`part.componentInput`) rather than merging fields. `part.componentInputInitial` keeps the original value. If the component defines an `outputSchema`, use `setComponentOutput` to edit the draft or `setComponentOutput(undefined)` to clear it. Both setters accept a value or an updater function; neither starts a model turn.
+1. **Open.** Only the last part of the latest message can remain open. The model can open a component by ending its reply with a call to it, or your app can open one directly with `openComponent`. IDI omits open graphics from the render parts while a reply is pending or streaming, or when their message still contains a streaming part. Render `part.graphic.open` when `part.isOpen` is `true` and `part.graphic.closed` otherwise.
+2. **Edit.** `setComponentInput` replaces the whole current input (`part.componentInput`) rather than merging fields. `part.componentInputInitial` keeps the original value. If the component defines `schema.output`, use `setComponentOutput` to edit the draft or `setComponentOutput(undefined)` to clear it. Both setters accept a value or an updater function; neither starts a model turn.
 3. **Close.** Call `closeComponent()` to use the draft as the final result, or pass a new result with `closeComponent({ setComponentOutput: output })`. If the server doesn’t acknowledge the update, the promise rejects, the component stays open with its draft intact, and no follow-up turn starts.
-4. **Show the summary.** Pass the current input and optional validated final output to `componentSummary`. If you define an `outputSummary`, render it alongside the component summary with the validated output fields as its props. `part.componentOutput` holds the draft while the component is open and the final output once it closes.
+4. **Show the closed graphic.** Pass the current input and optional final output to `graphic.closed`. `part.componentOutput` holds the validated draft while the component is open and the validated final output once it closes.
 
-An explicit `closeComponent()` normally starts another model turn after acknowledgment, unless it [returns to the component that opened it](docs/follow-up-components.md#open-a-component-from-another-component). Sending a new message or opening another component also closes the current view and finalizes its draft output, but doesn’t request a separate follow-up. In the model’s context, the tool call keeps the original input, and the result contains `output` (the final outcome or `null`) plus the complete `inputOverride` if the input was edited. A result that triggers a turn also carries its [close timestamp](docs/http-api.md#message-timestamps). To close without a model turn, call `closeComponent({ agentFollowUp: false })`. This does not prevent returning to the caller.
+An explicit `closeComponent()` normally starts another model turn after acknowledgment, unless it [returns to the component that opened it](docs/follow-up-components.md#open-a-component-from-another-component). Sending a new message or opening another component also closes the current component and finalizes its draft output, but doesn’t request a separate follow-up. In the model’s context, the tool call keeps the original input, and the result contains `output` (the final outcome or `null`) plus the complete `inputOverride` if the input was edited. A result that triggers a turn also carries its [close timestamp](docs/http-api.md#message-timestamps). To close without a model turn, call `closeComponent({ agentFollowUp: false })`. This does not prevent returning to the caller.
 
 ---
 
@@ -325,8 +332,8 @@ An explicit `closeComponent()` normally starts another model turn after acknowle
 ## Roadmap
 
 1. **Context handling.** Design a context management system that selects relevant past messages and additional context from the host app, prioritizing what the model needs for each request within its context budget.
-2. **Native offline mode.** Add built-in IDI support for running inference, accessing chat history, and managing pinned views entirely on-device after initial setup.
-3. **Ready-to-use React components for IDI chat.** Ship animated transitions to compact cards, a virtualized chat history that preserves scroll position, and a sidebar for pinned views.
+2. **Native offline mode.** Add built-in IDI support for running inference, accessing chat history, and managing pins entirely on-device after initial setup.
+3. **Ready-to-use React components for IDI chat.** Ship animated transitions to compact cards, a virtualized chat history that preserves scroll position, and a sidebar for pins.
 4. **Component migrations.** Version component input schemas so host apps can migrate saved inputs when reopening a component from chat history. Leave the original entry unchanged, and mark the component as unavailable if its inputs can’t be migrated.
 5. **Component prefiltering.** Rank the components the host app makes available by relevance to the prompt and conversation context. Give the model a bounded shortlist of tools so IDI can support catalogs with thousands of components.
 6. **Suggested follow-up messages.** Suggest what the user is most likely to say or ask next based on the conversation.

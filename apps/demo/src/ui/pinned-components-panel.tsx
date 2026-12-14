@@ -1,10 +1,10 @@
 import type { OpenComponent } from '@intent-driven-interface/frontend';
 import { Pin } from 'lucide-react';
 import { useLayoutEffect, useRef, type Ref } from 'react';
-import type { componentSchemas } from '../components/idi/component-schemas';
-import { components } from '../components/idi/components';
+import type { componentDefinitions } from '../components/idi/component-definitions';
+import { componentGraphics } from '../components/idi/component-graphics';
 import {
-  canOpenDemoComponentStandalone,
+  canUserOpenDemoComponent,
   parseDemoPinInput,
   type DemoPinnedComponent,
 } from '../components/idi/pinned-component';
@@ -26,7 +26,7 @@ export function PinnedComponentsPanel({
   id: string;
   panelRef: Ref<HTMLElement>;
   pinnedComponents: DemoPinnedComponent[];
-  openComponent: OpenComponent<typeof componentSchemas>;
+  openComponent: OpenComponent<typeof componentDefinitions>;
   disabled: boolean;
   isOpen: boolean;
   isOpenOnDesktop: boolean;
@@ -40,7 +40,7 @@ export function PinnedComponentsPanel({
   }, [isOpenOnMobile]);
 
   const availablePins = pinnedComponents.filter(({ componentId }) =>
-    canOpenDemoComponentStandalone(componentId)
+    canUserOpenDemoComponent(componentId)
   );
 
   return (
@@ -113,14 +113,14 @@ function PinnedComponentItem({
 }: {
   pin: DemoPinnedComponent;
   disabled: boolean;
-  openComponent: OpenComponent<typeof componentSchemas>;
+  openComponent: OpenComponent<typeof componentDefinitions>;
   onOpen: () => void;
 }) {
   const { componentId, componentInput } = pin;
   const savedInput = parseDemoPinInput(componentId, componentInput);
   if (savedInput === undefined) return null;
-  const Summary = components[componentId].componentSummary;
-  const summaryProps = { componentInput: savedInput };
+  const Closed = componentGraphics[componentId].closed;
+  const closedProps = { componentInput: savedInput };
 
   return (
     <Button
@@ -134,8 +134,8 @@ function PinnedComponentItem({
         onOpen();
       }}
     >
-      {/* @ts-expect-error The registration's schema validates the input; the union summary loses that correlation. */}
-      <Summary {...summaryProps} />
+      {/* @ts-expect-error The registration's schema validates the input; the union graphic loses that correlation. */}
+      <Closed {...closedProps} />
     </Button>
   );
 }

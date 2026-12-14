@@ -1,23 +1,25 @@
 import {
-  defineComponentSchema,
+  defineComponent,
   schema as z,
-} from '@intent-driven-interface/backend/component-schemas';
+} from '@intent-driven-interface/backend/component-definitions';
 import { describe, expect, it } from 'vitest';
 
 import { describeInputFields } from './explorer-fields.js';
 
 describe('describeInputFields', () => {
   it('derives a control for each top-level property', () => {
-    const component = defineComponentSchema({
-      inputSchema: z.object({
-        title: z.string(),
-        count: z.number().int(),
-        ratio: z.number().optional(),
-        done: z.boolean(),
-        tone: z.enum(['calm', 'loud']),
-        kind: z.literal('note'),
-        tags: z.array(z.string()),
-      }),
+    const component = defineComponent({
+      schema: {
+        input: z.object({
+          title: z.string(),
+          count: z.number().int(),
+          ratio: z.number().optional(),
+          done: z.boolean(),
+          tone: z.enum(['calm', 'loud']),
+          kind: z.literal('note'),
+          tags: z.array(z.string()),
+        }),
+      },
     });
 
     expect(describeInputFields(component)).toEqual([
@@ -68,12 +70,14 @@ describe('describeInputFields', () => {
 
   it('edits a string or number union in one text field and other unions in JSON', () => {
     // Zod emits these unions as a type array, e.g. ["string", "number", "null"].
-    const component = defineComponentSchema({
-      inputSchema: z.object({
-        target: z.union([z.string(), z.number()]),
-        fallback: z.union([z.string(), z.number()]).nullable(),
-        flag: z.union([z.string(), z.boolean()]),
-      }),
+    const component = defineComponent({
+      schema: {
+        input: z.object({
+          target: z.union([z.string(), z.number()]),
+          fallback: z.union([z.string(), z.number()]).nullable(),
+          flag: z.union([z.string(), z.boolean()]),
+        }),
+      },
     });
 
     expect(describeInputFields(component)).toEqual([
@@ -99,12 +103,14 @@ describe('describeInputFields', () => {
   });
 
   it('marks nullable properties and keeps the non-null control', () => {
-    const component = defineComponentSchema({
-      inputSchema: z.object({
-        note: z.string().nullable(),
-        level: z.enum(['low', 'high']).nullable(),
-        mixed: z.union([z.literal('a'), z.literal(1), z.null()]),
-      }),
+    const component = defineComponent({
+      schema: {
+        input: z.object({
+          note: z.string().nullable(),
+          level: z.enum(['low', 'high']).nullable(),
+          mixed: z.union([z.literal('a'), z.literal(1), z.null()]),
+        }),
+      },
     });
 
     expect(describeInputFields(component)).toEqual([
@@ -130,15 +136,17 @@ describe('describeInputFields', () => {
   });
 
   it('returns no fields for a component without input', () => {
-    expect(describeInputFields(defineComponentSchema({}))).toEqual([]);
+    expect(describeInputFields(defineComponent({}))).toEqual([]);
   });
 
   it('returns null when the input schema is not a plain object', () => {
-    const component = defineComponentSchema({
-      inputSchema: z.union([
-        z.object({ kind: z.literal('a') }),
-        z.object({ kind: z.literal('b') }),
-      ]),
+    const component = defineComponent({
+      schema: {
+        input: z.union([
+          z.object({ kind: z.literal('a') }),
+          z.object({ kind: z.literal('b') }),
+        ]),
+      },
     });
 
     expect(describeInputFields(component)).toBeNull();

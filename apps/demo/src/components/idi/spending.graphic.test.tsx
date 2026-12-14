@@ -2,8 +2,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { PURCHASE_MAP_COMPONENT_ID } from './purchase-map.schema';
-import { SPENDING_COMPONENT_ID } from './spending.schema';
+import { PURCHASE_MAP_COMPONENT_ID } from './purchase-map.component';
+import { SPENDING_COMPONENT_ID } from './spending.component';
 import { renderScenario } from '../../testing/render-scenario';
 
 it('records a filter edit without starting a model turn', async () => {

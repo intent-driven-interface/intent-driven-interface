@@ -2,20 +2,23 @@ import type { IDIChatMessage } from '@intent-driven-interface/backend/api-contra
 import {
   getComponentInputSchema,
   schema as z,
-  type ComponentSchema,
-  type ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
+  type ComponentDefinition,
+  type ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
 import { generateId } from 'ai';
 
 const jsonInputSchema = z.json();
 const scenarioNameSchema = z.string().min(1);
 const scenarioUserMessage = 'start over';
 
-type ScenarioInput<Schema extends ComponentSchema> = [
-  NonNullable<Schema['inputSchema']>,
-] extends [never]
-  ? Record<string, never>
-  : z.input<NonNullable<Schema['inputSchema']>>;
+type ScenarioInput<Definition extends ComponentDefinition> =
+  Definition extends {
+    schema?: { input?: infer Input };
+  }
+    ? NonNullable<Input> extends z.ZodType<object>
+      ? z.input<NonNullable<Input>>
+      : Record<string, never>
+    : Record<string, never>;
 
 type ScenarioDefinition<Input = unknown> = {
   readonly name: string;
@@ -27,17 +30,17 @@ type ScenarioRegistry = Readonly<
 >;
 
 /** Optional named input fixtures grouped by component ID. */
-export type ScenarioDefinitions<Schemas extends ComponentSchemas> = {
-  readonly [ComponentId in keyof Schemas]?: Readonly<
-    Record<string, ScenarioDefinition<ScenarioInput<Schemas[ComponentId]>>>
+export type ScenarioDefinitions<Definitions extends ComponentDefinitions> = {
+  readonly [ComponentId in keyof Definitions]?: Readonly<
+    Record<string, ScenarioDefinition<ScenarioInput<Definitions[ComponentId]>>>
   >;
 };
 
-type NamedScenarios<Definitions> = {
+type NamedScenarios<Scenarios> = {
   [
-    ScenarioId in keyof Definitions
-  ]: Definitions[ScenarioId] extends ScenarioDefinition
-    ? Pick<Definitions[ScenarioId], 'name' | 'input'> & {
+    ScenarioId in keyof Scenarios
+  ]: Scenarios[ScenarioId] extends ScenarioDefinition
+    ? Pick<Scenarios[ScenarioId], 'name' | 'input'> & {
         initialMessages: IDIChatMessage[];
       }
     : never;
@@ -45,15 +48,15 @@ type NamedScenarios<Definitions> = {
 
 /** The fixture registry with a ready-to-render conversation for each input. */
 export type ScenarioCatalog<
-  Definitions extends ScenarioRegistry = ScenarioRegistry,
+  Scenarios extends ScenarioRegistry = ScenarioRegistry,
 > = {
-  [ComponentId in keyof Definitions]: NamedScenarios<Definitions[ComponentId]>;
+  [ComponentId in keyof Scenarios]: NamedScenarios<Scenarios[ComponentId]>;
 };
 
-/** @internal Shared with the explorer to validate edited input and seed a live component. */
+/** @internal Shared with the explorer to validate edited input and seed an open component. */
 export function buildScenarioMessages(
   componentId: string,
-  component: ComponentSchema,
+  component: ComponentDefinition,
   input: unknown
 ): IDIChatMessage[] {
   const wireInput = jsonInputSchema.parse(input);
@@ -78,9 +81,9 @@ export function buildScenarioMessages(
     ],
   });
 
-  // A realistic flow: the closed component renders its summary in history,
+  // A realistic flow: the closed component renders its closed graphic in history,
   // the user asks to start over,
-  // and the live component opens with its initial input.
+  // and the open component opens with its initial input.
   return [
     createComponentMessage(timestamp),
     {
@@ -93,24 +96,24 @@ export function buildScenarioMessages(
   ];
 }
 
-/** Validate named inputs against the component schemas and build live seed messages. */
+/** Validate named inputs against the component definitions and build seed messages that end with an open component. */
 export function defineScenarios<
-  const Schemas extends ComponentSchemas,
-  const Definitions extends ScenarioDefinitions<NoInfer<Schemas>> &
+  const Definitions extends ComponentDefinitions,
+  const Scenarios extends ScenarioDefinitions<NoInfer<Definitions>> &
     ScenarioRegistry,
 >(
-  componentSchemas: Schemas,
-  definitions: Definitions &
-    Record<Exclude<keyof Definitions, keyof Schemas>, never>
-): ScenarioCatalog<Definitions>;
+  componentDefinitions: Definitions,
+  definitions: Scenarios &
+    Record<Exclude<keyof Scenarios, keyof Definitions>, never>
+): ScenarioCatalog<Scenarios>;
 export function defineScenarios(
-  componentSchemas: ComponentSchemas,
+  componentDefinitions: ComponentDefinitions,
   definitions: ScenarioRegistry
 ): ScenarioCatalog {
   return Object.fromEntries(
     Object.entries(definitions).map(([componentId, scenarios]) => {
-      const component = componentSchemas[componentId];
-      if (!component || !Object.hasOwn(componentSchemas, componentId)) {
+      const component = componentDefinitions[componentId];
+      if (!component || !Object.hasOwn(componentDefinitions, componentId)) {
         throw new Error(`Unknown scenario component: ${componentId}`);
       }
 

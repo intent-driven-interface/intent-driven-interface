@@ -1,7 +1,7 @@
 import {
-  defineComponentSchema,
+  defineComponent,
   schema as z,
-} from '@intent-driven-interface/backend/component-schemas';
+} from '@intent-driven-interface/backend/component-definitions';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -16,11 +16,13 @@ const noteComponent: ExplorerComponent = {
   id: 'note',
   title: 'Note',
   scenarios: [],
-  schema: defineComponentSchema({
-    inputSchema: z.strictObject({
-      title: z.string(),
-      items: z.array(z.object({ 'due date': z.string() })).optional(),
-    }),
+  definition: defineComponent({
+    schema: {
+      input: z.strictObject({
+        title: z.string(),
+        items: z.array(z.object({ 'due date': z.string() })).optional(),
+      }),
+    },
   }),
 };
 

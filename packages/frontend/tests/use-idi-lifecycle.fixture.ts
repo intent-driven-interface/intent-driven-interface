@@ -3,14 +3,14 @@ import type {
   UIToolMetadata,
 } from '@intent-driven-interface/backend/api-contracts';
 import {
-  defineComponentSchema,
+  defineComponent,
   schema,
-} from '@intent-driven-interface/backend/component-schemas';
+} from '@intent-driven-interface/backend/component-definitions';
 import { renderHook } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 
 import {
-  defineComponent,
+  defineComponentGraphic,
   type IDIRenderMessage,
   useIDI,
 } from '../src/index.js';
@@ -23,17 +23,19 @@ export const editedInput = { title: 'Edited title' };
 export const draftOutput = { note: 'Draft note' };
 export const finalOutput = { note: 'Saved note' };
 
-const noteEditorSchema = defineComponentSchema({
-  inputSchema: schema.object({ title: schema.string() }),
-  outputSchema: schema.object({ note: schema.string() }),
+const noteEditorDefinition = defineComponent({
+  schema: {
+    input: schema.object({ title: schema.string() }),
+    output: schema.object({ note: schema.string() }),
+  },
 });
 
-export const componentSchemas = { [componentId]: noteEditorSchema };
+export const componentDefinitions = { [componentId]: noteEditorDefinition };
 
-export const components = {
-  [componentId]: defineComponent<typeof noteEditorSchema>({
-    component: () => null,
-    componentSummary: () => null,
+export const componentGraphics = {
+  [componentId]: defineComponentGraphic<typeof noteEditorDefinition>({
+    open: () => null,
+    closed: () => null,
   }),
 };
 
@@ -64,11 +66,16 @@ export function openComponentMessage(
 
 export function renderIDI(initialMessages?: IDIChatMessage[]) {
   return renderHook(() =>
-    useIDI({ backend, componentSchemas, components, initialMessages })
+    useIDI({
+      backend,
+      componentDefinitions,
+      componentGraphics,
+      initialMessages,
+    })
   );
 }
 
-type RenderMessages = IDIRenderMessage<typeof componentSchemas>[];
+type RenderMessages = IDIRenderMessage<typeof componentDefinitions>[];
 
 export function renderParts(messages: RenderMessages) {
   return messages.flatMap(({ parts }) => parts);

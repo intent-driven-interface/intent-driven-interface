@@ -2,10 +2,10 @@
 import type { ComponentInputOf } from '@intent-driven-interface/frontend';
 import { ChevronDown } from 'lucide-react';
 import { PURCHASE_CATEGORIES, type Purchase } from '../../domain/bank';
-import { spendingSchema } from './spending.schema';
+import { spendingComponent } from './spending.component';
 
 export type PurchaseFilters = Pick<
-  ComponentInputOf<typeof spendingSchema>,
+  ComponentInputOf<typeof spendingComponent>,
   'category' | 'month'
 >;
 
@@ -29,7 +29,7 @@ const fieldClassName =
   'block w-full appearance-none rounded-md border border-primary/65 bg-background px-2 py-1.5 pr-8 text-sm hover:border-primary focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 const chevronClassName =
   'pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground';
-const filterFields = spendingSchema.inputSchema.shape;
+const filterFields = spendingComponent.schema.input.shape;
 
 export function getPurchaseCategoryLabel(
   category: PurchaseFilters['category']

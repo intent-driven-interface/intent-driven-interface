@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { PURCHASE_MAP_COMPONENT_ID } from './purchase-map.schema';
+import { PURCHASE_MAP_COMPONENT_ID } from './purchase-map.component';
 import { renderScenario } from '../../testing/render-scenario';
 
 it('returns to the map after closing purchase details without starting a model turn', async () => {

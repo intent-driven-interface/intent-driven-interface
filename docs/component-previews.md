@@ -4,20 +4,20 @@
 
 ## 1. Define starting inputs
 
-Install `@intent-driven-interface/testing` alongside your IDI packages (`npm install -D @intent-driven-interface/testing` for a test-only setup). Add it as an app dependency if the deployed app serves the explorer. Define scenarios once, keyed by IDs from your existing component schema registry:
+Install `@intent-driven-interface/testing` alongside your IDI packages (`npm install -D @intent-driven-interface/testing` for a test-only setup). Add it as an app dependency if the deployed app serves the explorer. Define scenarios once, keyed by IDs from your existing definition registry:
 
 ```ts
 import { defineScenarios } from '@intent-driven-interface/testing';
-import { componentSchemas } from './component-schemas';
+import { componentDefinitions } from './component-definitions';
 
-export const scenarios = defineScenarios(componentSchemas, {
+export const scenarios = defineScenarios(componentDefinitions, {
   expenses: {
     april: { name: 'April expenses', input: { month: '2026-04' } },
   },
 });
 ```
 
-Each entry contains `name`, `input`, and ready-to-use `initialMessages`: a closed copy of the component showing its summary, a user message, and then the live component. Inputs must be JSON values accepted by the component's input schema. `defineScenarios` validates named inputs when building the catalog. No scenario is required for a component to appear in the explorer.
+Each entry contains `name`, `input`, and ready-to-use `initialMessages`: a closed instance showing its closed graphic, a user message, and then an open instance. Inputs must be JSON values accepted by the component's input schema. `defineScenarios` validates named inputs when building the catalog. No scenario is required for a component to appear in the explorer.
 
 ## 2. Mount one explorer page
 
@@ -25,7 +25,7 @@ Let the host chat accept `backend` and `initialMessages` and pass them through t
 
 ```tsx
 <IDIComponentExplorer
-  componentSchemas={componentSchemas}
+  componentDefinitions={componentDefinitions}
   scenarios={scenarios}
   backend={{ url: '/qa/idi/api' }}
   renderChat={({ backend, initialMessages }) => (
@@ -60,7 +60,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 
 afterEach(() => vi.unstubAllGlobals());
 
-test('closing the expenses view records it without a model turn', async () => {
+test('closing expenses records it without a model turn', async () => {
   const endpoint = createTestEndpoint();
   vi.stubGlobal('fetch', endpoint.fetch);
   render(

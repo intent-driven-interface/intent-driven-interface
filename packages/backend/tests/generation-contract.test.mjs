@@ -6,7 +6,7 @@ import {
   AGENT_CONTEXT_MAX_MESSAGES,
   IDIAgent,
 } from '@intent-driven-interface/backend';
-import { schema } from '@intent-driven-interface/backend/component-schemas';
+import { schema } from '@intent-driven-interface/backend/component-definitions';
 import {
   parseJsonEventStream,
   readUIMessageStream,
@@ -21,10 +21,12 @@ const componentId = 'selectWeek';
 const componentPartType = `tool-${componentId}`;
 const toolCallId = 'week-selection';
 const originalInput = { weekOf: '2026-04-06' };
-const componentSchemas = {
+const componentDefinitions = {
   [componentId]: {
-    inputSchema: schema.strictObject({ weekOf: schema.string() }),
-    outputSchema: schema.strictObject({ confirmed: schema.boolean() }),
+    schema: {
+      input: schema.strictObject({ weekOf: schema.string() }),
+      output: schema.strictObject({ confirmed: schema.boolean() }),
+    },
   },
 };
 
@@ -109,7 +111,7 @@ test('saves the latest user before one model call and publishes only the complet
       });
     },
   });
-  const agent = new IDIAgent({ model, componentSchemas });
+  const agent = new IDIAgent({ model, componentDefinitions });
 
   const response = await agent.handleChatRequest(
     createChatRequest({ messages }),
@@ -188,7 +190,7 @@ test('continues the assistant with bounded, timestamped context and projects fin
     doStream: () => modelStream('stop', ...textChunks('Week confirmed.')),
   });
   const updates = [];
-  const agent = new IDIAgent({ model, componentSchemas });
+  const agent = new IDIAgent({ model, componentDefinitions });
 
   const response = await agent.handleChatRequest(
     createChatRequest({ messages }),
@@ -244,10 +246,10 @@ test('continues the assistant with bounded, timestamped context and projects fin
   assert.deepEqual(result.output, {
     type: 'json',
     value: {
-          closedAt: previousAssistant.parts.at(-1).toolMetadata.closedAt,
-          inputOverride,
-          output,
-        },
+      closedAt: previousAssistant.parts.at(-1).toolMetadata.closedAt,
+      inputOverride,
+      output,
+    },
   });
 });
 
@@ -257,7 +259,7 @@ test('does not publish a partial assistant message when generation is interrupte
     doStream: () => modelStream('interrupted', ...textChunks('Partial reply')),
   });
   const updates = [];
-  const agent = new IDIAgent({ model, componentSchemas: {} });
+  const agent = new IDIAgent({ model, componentDefinitions: {} });
 
   const response = await agent.handleChatRequest(
     createChatRequest({ messages: [user] }),
@@ -300,7 +302,7 @@ test('propagates request cancellation to the provider without saving a partial a
     },
   });
   const updates = [];
-  const agent = new IDIAgent({ model, componentSchemas: {} });
+  const agent = new IDIAgent({ model, componentDefinitions: {} });
   const response = await agent.handleChatRequest(
     createChatRequest(
       { messages: [user] },

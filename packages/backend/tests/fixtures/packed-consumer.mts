@@ -9,15 +9,17 @@ import {
   type IDIRequestBody,
 } from '@intent-driven-interface/backend/api-contracts';
 import {
-  defineComponentSchema,
+  defineComponent,
   getComponentInputSchema,
   schema,
-} from '@intent-driven-interface/backend/component-schemas';
+} from '@intent-driven-interface/backend/component-definitions';
 import { trimMessagesForAgent } from '@intent-driven-interface/backend/trim-messages-for-agent';
 
-const noteSchema = defineComponentSchema({
-  inputSchema: schema.object({ title: schema.string() }),
-  outputSchema: schema.object({ saved: schema.boolean() }),
+const noteDefinition = defineComponent({
+  schema: {
+    input: schema.object({ title: schema.string() }),
+    output: schema.object({ saved: schema.boolean() }),
+  },
 });
 
 const message: IDIChatMessage = {
@@ -29,7 +31,7 @@ const message: IDIChatMessage = {
 const request = { messages: [message] } satisfies IDIRequestBody;
 assert.deepEqual(await idiRequestBodySchema.parseAsync(request), request);
 assert.deepEqual(
-  getComponentInputSchema(noteSchema).parse({ title: 'Hello' }),
+  getComponentInputSchema(noteDefinition).parse({ title: 'Hello' }),
   { title: 'Hello' }
 );
 assert.equal(typeof IDIAgent, 'function');

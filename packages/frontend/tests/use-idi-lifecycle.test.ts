@@ -79,7 +79,7 @@ it('keeps the draft live until close is acknowledged, then exposes the final out
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(getComponent(result.current.messages)).toMatchObject({
     toolState: 'output-available',
-    isLive: true,
+    isOpen: true,
     componentInputInitial: initialInput,
     componentProps: {
       componentInput: editedInput,
@@ -97,7 +97,7 @@ it('keeps the draft live until close is acknowledged, then exposes the final out
     )
   );
   expect(getComponent(result.current.messages)).toMatchObject({
-    isLive: false,
+    isOpen: false,
     componentInput: editedInput,
     componentOutput: finalOutput,
   });
@@ -142,7 +142,7 @@ it('keeps the edited draft open and skips follow-up if the close update fails', 
   expect(result.current.status).toBe('ready');
   expect(result.current.error?.message).toBe(expectedError);
   expect(getComponent(result.current.messages)).toMatchObject({
-    isLive: true,
+    isOpen: true,
     componentInputInitial: initialInput,
     componentProps: {
       componentInput: editedInput,
@@ -213,7 +213,7 @@ it('queues the final snapshot behind an in-flight draft update, even if the draf
       },
     })
   );
-  expect(getComponent(result.current.messages).isLive).toBe(true);
+  expect(getComponent(result.current.messages).isOpen).toBe(true);
 
   await act(async () => {
     closeResponse.resolve(new Response(null, { status: 204 }));
@@ -221,7 +221,7 @@ it('queues the final snapshot behind an in-flight draft update, even if the draf
   });
 
   expect(getComponent(result.current.messages)).toMatchObject({
-    isLive: false,
+    isOpen: false,
     componentOutput: draftOutput,
   });
   expect(result.current.error).toBeUndefined();

@@ -1,12 +1,12 @@
 'use client';
 
-import { defineComponent } from '@intent-driven-interface/frontend';
+import { defineComponentGraphic } from '@intent-driven-interface/frontend';
 import { useId, useState } from 'react';
 import { PURCHASE_CATEGORIES } from '../../domain/bank';
 import { useBank } from '../../domain/bank-context';
 import { formatCurrency } from '../../domain/currency';
 import { Button } from '../../ui/button';
-import type { purchaseDetailsSchema } from './purchase-details.schema';
+import type { purchaseDetailsComponent } from './purchase-details.component';
 
 const detailsTitle = 'Purchase details';
 const postedDateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -14,8 +14,10 @@ const postedDateFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-export const purchaseDetails = defineComponent<typeof purchaseDetailsSchema>({
-  component: function PurchaseDetails({
+export const purchaseDetailsGraphic = defineComponentGraphic<
+  typeof purchaseDetailsComponent
+>({
+  open: function PurchaseDetails({
     componentInput: { purchaseId },
     closeComponent,
   }) {
@@ -101,7 +103,7 @@ export const purchaseDetails = defineComponent<typeof purchaseDetailsSchema>({
       </section>
     );
   },
-  componentSummary: function PurchaseDetailsSummary({ componentInput }) {
+  closed: function PurchaseDetailsClosed({ componentInput }) {
     const { purchases } = useBank();
     const purchase = purchases.find(
       ({ id }) => id === componentInput.purchaseId

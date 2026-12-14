@@ -45,7 +45,7 @@ A pin lets users reopen a component without having to find the original message 
 
 ### Pin from the chat
 
-To pin a chat component, save `part.componentId` and the current input (`part.componentInput`). Don’t offer pinning for components with `disableStandaloneOpen: true`.
+To pin a chat component, save `part.componentId` and the current input (`part.componentInput`). Don’t offer pinning for components with `openBy: { user: false }`.
 
 ```ts
 // save-pin.ts
@@ -55,12 +55,13 @@ import { getCurrentUser } from './auth';
 import { db } from './db';
 import { chatPins } from './db/schema';
 import {
+  canUserOpenComponent,
   getComponentInputSchema,
-  type ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
-import { componentSchemas } from './component-schemas';
+  type ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
+import { componentDefinitions } from './component-definitions';
 
-const schemas: ComponentSchemas = componentSchemas;
+const definitions: ComponentDefinitions = componentDefinitions;
 
 export async function savePin(
   componentId: string,
@@ -69,10 +70,10 @@ export async function savePin(
   const user = await getCurrentUser(); // Read the signed-in user from the server session.
   if (!user) throw new Error('Sign in to save a pin');
 
-  const component = Object.hasOwn(schemas, componentId)
-    ? schemas[componentId]
+  const component = Object.hasOwn(definitions, componentId)
+    ? definitions[componentId]
     : undefined;
-  if (!component || component.disableStandaloneOpen)
+  if (!component || !canUserOpenComponent(component))
     throw new Error('Component cannot be pinned');
   const parsed = getComponentInputSchema(component).safeParse(input);
   if (!parsed.success) throw new Error('Invalid pin input');
@@ -83,15 +84,15 @@ export async function savePin(
 }
 ```
 
-Call `renderPinButton(part)` next to the component or its summary.
+Call `renderPinButton(part)` next to the component’s open or closed graphic.
 
 ```tsx
 function renderPinButton(part: {
   componentId: string;
   componentInput: object;
-  disableStandaloneOpen?: boolean;
+  openBy?: { user?: boolean };
 }) {
-  if (part.disableStandaloneOpen) return null;
+  if (part.openBy?.user === false) return null;
 
   return (
     <form action={() => savePin(part.componentId, part.componentInput)}>
@@ -103,10 +104,13 @@ function renderPinButton(part: {
 
 ### Show and reopen pins
 
-To reopen a pin, narrow the stored ID to a supported component, check that it still allows standalone opening, and validate its saved input. Then call `openComponent` from `useIDI` to open a new instance without calling the model. This example uses the `expenses` component from the setup guide; use one branch per supported ID to keep each summary paired with its input type.
+To reopen a pin, narrow the stored ID to a supported component, check that users can still open it, and validate its saved input. Then call `openComponent` from `useIDI` to open a new instance without calling the model. This example uses the `expenses` component from the setup guide; use one branch per supported ID to keep each closed graphic paired with its input type.
 
 ```tsx
-import { getComponentInputSchema } from '@intent-driven-interface/backend/component-schemas';
+import {
+  canUserOpenComponent,
+  getComponentInputSchema,
+} from '@intent-driven-interface/backend/component-definitions';
 
 const pins = usePins();
 
@@ -114,24 +118,19 @@ const pinsList = (
   <ul>
     {pins.map(({ id, componentId, input }) => {
       if (componentId !== 'expenses') return null;
-      const componentSchema = componentSchemas[componentId];
-      if (
-        'disableStandaloneOpen' in componentSchema &&
-        componentSchema.disableStandaloneOpen
-      ) {
-        return null;
-      }
+      const componentDefinition = componentDefinitions[componentId];
+      if (!canUserOpenComponent(componentDefinition)) return null;
       const savedInput =
-        getComponentInputSchema(componentSchema).safeParse(input);
+        getComponentInputSchema(componentDefinition).safeParse(input);
       if (!savedInput.success) {
         console.error(`Saved input is invalid for ${componentId}.`);
         return null;
       }
 
-      const Summary = components[componentId].componentSummary;
+      const Closed = componentGraphics[componentId].closed;
       return (
         <li key={id}>
-          <Summary componentInput={savedInput.data} />
+          <Closed componentInput={savedInput.data} />
           <button
             type="button"
             onClick={() => openComponent(componentId, savedInput.data)}

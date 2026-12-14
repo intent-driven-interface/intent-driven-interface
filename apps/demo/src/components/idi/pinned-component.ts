@@ -1,10 +1,11 @@
 import {
+  canUserOpenComponent,
   getComponentInputSchema,
   schema,
-} from '@intent-driven-interface/backend/component-schemas';
+} from '@intent-driven-interface/backend/component-definitions';
 import type { ComponentRenderUIPart } from '@intent-driven-interface/frontend';
 
-import { componentSchemas } from './component-schemas';
+import { componentDefinitions } from './component-definitions';
 
 const pinsStorageKey = 'future-bank.demo.pins';
 export const maxDemoPins = 20;
@@ -15,25 +16,22 @@ const storedPinSchema = schema.object({
 
 function isRegisteredComponent(
   id: string
-): id is keyof typeof componentSchemas {
-  return Object.hasOwn(componentSchemas, id);
+): id is keyof typeof componentDefinitions {
+  return Object.hasOwn(componentDefinitions, id);
 }
 
-export function canOpenDemoComponentStandalone(
-  componentId: keyof typeof componentSchemas
+export function canUserOpenDemoComponent(
+  componentId: keyof typeof componentDefinitions
 ) {
-  const contract = componentSchemas[componentId];
-  return !(
-    'disableStandaloneOpen' in contract && contract.disableStandaloneOpen
-  );
+  return canUserOpenComponent(componentDefinitions[componentId]);
 }
 
 export function parseDemoPinInput(
-  componentId: keyof typeof componentSchemas,
+  componentId: keyof typeof componentDefinitions,
   componentInput: unknown
 ) {
   const parsed = getComponentInputSchema(
-    componentSchemas[componentId]
+    componentDefinitions[componentId]
   ).safeParse(componentInput);
   return parsed.success ? parsed.data : undefined;
 }
@@ -49,7 +47,7 @@ export function readDemoPins(): DemoPinnedComponent[] {
       const { componentId, componentInput } = pin.data;
       if (
         !isRegisteredComponent(componentId) ||
-        !canOpenDemoComponentStandalone(componentId)
+        !canUserOpenDemoComponent(componentId)
       )
         return [];
       const parsedInput = parseDemoPinInput(componentId, componentInput);
@@ -80,9 +78,9 @@ export function saveDemoPins(pins: DemoPinnedComponent[]): void {
 
 export type DemoPinnedComponent = {
   id: string;
-  componentId: keyof typeof componentSchemas;
+  componentId: keyof typeof componentDefinitions;
   componentInput: ComponentRenderUIPart<
-    typeof componentSchemas
+    typeof componentDefinitions
   >['componentInput'];
 };
 

@@ -69,7 +69,7 @@ function restoreOmittedToolValues(message: unknown): unknown {
         return part;
       }
 
-      // The client uses undefined output for a live component. JSON omits
+      // The client uses undefined output for an open component. JSON omits
       // undefined values, but the SDK requires these keys in this state.
       return { input: undefined, output: undefined, ...part };
     }),

@@ -1,5 +1,5 @@
 import type { IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
-import { schema as z } from '@intent-driven-interface/backend/component-schemas';
+import { schema as z } from '@intent-driven-interface/backend/component-definitions';
 import { buildScenarioMessages } from '../scenarios.js';
 import type { ExplorerComponent } from './explorer-selection.js';
 
@@ -63,7 +63,7 @@ export function validateInput(
   try {
     const initialMessages = buildScenarioMessages(
       component.id,
-      component.schema,
+      component.definition,
       input
     );
     return { ok: true, initialMessages };

@@ -8,7 +8,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import {
   componentId,
-  componentSchemas,
+  componentDefinitions,
   componentToolType,
   deferred,
   draftOutput,
@@ -85,7 +85,7 @@ it('streams a component from IDIAgent, sends its final result back to the model,
   const onMessageUpdate = vi.fn((message: IDIChatMessage) => {
     stored.set(message.id, message);
   });
-  const agent = new IDIAgent({ model, componentSchemas });
+  const agent = new IDIAgent({ model, componentDefinitions });
   const { fetch, receiveBody } = stubEndpoint((request) =>
     agent.handleChatRequest(request, { onMessageUpdate })
   );
@@ -116,7 +116,7 @@ it('streams a component from IDIAgent, sends its final result back to the model,
   expect(result.current.status).toBe('ready');
   expect(result.current.error).toBeUndefined();
   expect(getComponent(result.current.messages)).toMatchObject({
-    isLive: true,
+    isOpen: true,
     toolState: 'input-available',
     componentInput: initialInput,
   });
@@ -157,7 +157,7 @@ it('streams a component from IDIAgent, sends its final result back to the model,
     expect.objectContaining({ type: 'text', text: followUpText })
   );
   expect(getComponent(result.current.messages)).toMatchObject({
-    isLive: false,
+    isOpen: false,
     componentInput: editedInput,
     componentOutput: finalOutput,
   });
@@ -223,7 +223,7 @@ it('streams a component from IDIAgent, sends its final result back to the model,
   const replay = renderIDI([...stored.values()]);
   await act(async () => {});
   expect(getComponent(replay.result.current.messages)).toMatchObject({
-    isLive: false,
+    isOpen: false,
     componentInputInitial: initialInput,
     componentInput: editedInput,
     componentOutput: finalOutput,

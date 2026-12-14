@@ -1,12 +1,12 @@
 import { defineScenarios } from '@intent-driven-interface/testing';
-import { componentSchemas } from '../../components/idi/component-schemas';
-import { PURCHASE_DETAILS_COMPONENT_ID } from '../../components/idi/purchase-details.schema';
-import { PURCHASE_MAP_COMPONENT_ID } from '../../components/idi/purchase-map.schema';
-import { SPENDING_COMPONENT_ID } from '../../components/idi/spending.schema';
+import { componentDefinitions } from '../../components/idi/component-definitions';
+import { PURCHASE_DETAILS_COMPONENT_ID } from '../../components/idi/purchase-details.component';
+import { PURCHASE_MAP_COMPONENT_ID } from '../../components/idi/purchase-map.component';
+import { SPENDING_COMPONENT_ID } from '../../components/idi/spending.component';
 import {
   TRANSFER_COMPONENT_ID,
-  transferSchema,
-} from '../../components/idi/transfer.schema';
+  transferComponent,
+} from '../../components/idi/transfer.component';
 import { CHECKING_ACCOUNT_ID, SAVINGS_ACCOUNT_ID } from '../../domain/bank';
 
 /**
@@ -14,7 +14,7 @@ import { CHECKING_ACCOUNT_ID, SAVINGS_ACCOUNT_ID } from '../../domain/bank';
  * @param knownPurchaseId A purchase from the bank seed the chat renders with, so "Known purchase" resolves.
  */
 export function createDemoScenarios(knownPurchaseId: string) {
-  return defineScenarios(componentSchemas, {
+  return defineScenarios(componentDefinitions, {
     [SPENDING_COMPONENT_ID]: {
       'all-categories': {
         name: 'All categories this month',
@@ -48,11 +48,11 @@ export function createDemoScenarios(knownPurchaseId: string) {
     [TRANSFER_COMPONENT_ID]: {
       blank: {
         name: 'Blank transfer',
-        input: transferSchema.inputExamples[1],
+        input: transferComponent.schema.inputExamples[1],
       },
       prefilled: {
         name: 'Prefilled transfer',
-        input: transferSchema.inputExamples[0],
+        input: transferComponent.schema.inputExamples[0],
       },
       'insufficient-funds': {
         name: 'Insufficient funds',

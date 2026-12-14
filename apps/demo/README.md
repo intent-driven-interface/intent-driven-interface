@@ -1,6 +1,6 @@
 # Future Bank
 
-Future Bank shows how [Intent-Driven Interface](../../README.md) turns a request into an interactive banking tool. It uses fictional accounts and purchases; transfers only change the demo balances.
+Future Bank shows how [Intent-Driven Interface](../../README.md) turns a request into an interactive banking component. It uses fictional accounts and purchases; transfers only change the demo balances.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ Future Bank shows how [Intent-Driven Interface](../../README.md) turns a request
 
 Open `/demo/idi` on the same server and choose a scenario. Change the input with the controls above the chat, or select **JSON** to edit it directly; each valid change restarts the chat. The explorer uses the real Future Bank chat with a separate, model-free endpoint; it does not need `AI_GATEWAY_API_KEY`. **Reset** restarts the chat with fresh bank balances and in-memory pins. The address bar links to the current named scenario. Try [Prefilled transfer](http://localhost:3000/demo/idi?component=transfer&scenario=prefilled) on the default port.
 
-The same scenarios drive the [component tests](src/components/idi/transfer.test.tsx), which render the chat at a scenario and check what each interaction sends without a model. Run them with `npm test` from the root.
+The same scenarios drive the [component tests](src/components/idi/transfer.graphic.test.tsx), which render the chat at a scenario and check what each interaction sends without a model. Run them with `npm test` from the root.
 
 ## Try it
 
@@ -21,6 +21,6 @@ The same scenarios drive the [component tests](src/components/idi/transfer.test.
 - **“Where did I buy groceries last month?”** Select a map marker or use the **Purchase locations** list. Open a purchase for details, then choose **Close details** to return to the purchase map with the same filters.
 - **“Move $50 from checking to savings.”** Edit the amount or accounts and review the projected balances. Confirm to update the two accounts and see a receipt, or cancel to leave them unchanged.
 
-Pin a spending view to reuse its filters. Refreshing resets the chat and balances, but pins stay in this browser. Reopening a transfer restores its settings, not its confirmation or receipt.
+Pin **Spending** to reuse its filters. Refreshing resets the chat and balances, but pins stay in this browser. Reopening a transfer restores its settings, not its confirmation or receipt.
 
-The [component registry](src/components/idi/component-schemas.ts) defines the available views. The [demo API route](src/app/api/idi/route.ts) uses the [demo agent](src/app/api/idi/agent.ts) for live replies and acknowledges component updates without saving chat history.
+The [definition registry](src/components/idi/component-definitions.ts) lists the available components, and the [graphic registry](src/components/idi/component-graphics.ts) renders them. The [demo API route](src/app/api/idi/route.ts) uses the [demo agent](src/app/api/idi/agent.ts) for live replies and acknowledges component updates without saving chat history.

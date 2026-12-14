@@ -5,12 +5,12 @@ import {
   type IDIChatMessage,
   type IDIGenerationRequest,
 } from '../api-contracts.js';
-import { type ComponentSchemas } from '../component-schemas.js';
+import { type ComponentDefinitions } from '../component-definitions.js';
 import {
   streamAgentTurn,
   type AgentGenerationSettings,
 } from '../generation/agent-turn.stream.js';
-import { buildComponentTools } from '../generation/component-schemas-to-tools.conversion.js';
+import { buildComponentTools } from '../generation/component-definitions-to-tools.conversion.js';
 import { getRequestLogger } from '../logger.js';
 import { defaultAgentSettings } from './default.instructions.js';
 
@@ -25,7 +25,7 @@ export type OnMessageUpdate = (message: IDIChatMessage) => void | Promise<void>;
 /** Host-supplied configuration for an IDI agent. */
 export type IDIAgentOptions = AgentGenerationSettings & {
   /** Shared component schemas used to configure this agent's tools. */
-  componentSchemas: ComponentSchemas;
+  componentDefinitions: ComponentDefinitions;
 
   /** Appended to the shared base instructions from {@link defaultAgentSettings}. */
   instructions?: string;
@@ -58,14 +58,14 @@ export class IDIAgent {
 
   constructor({
     instructions: additionalInstructions,
-    componentSchemas,
+    componentDefinitions,
     beforeGenerate,
     ...generationSettings
   }: IDIAgentOptions) {
     this.generationSettings = generationSettings;
     this.beforeGenerate = beforeGenerate;
 
-    this.tools = buildComponentTools(componentSchemas);
+    this.tools = buildComponentTools(componentDefinitions);
 
     const defaultInstructionsTrimmed = defaultAgentSettings.instructions
       .toString()

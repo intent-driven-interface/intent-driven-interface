@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {
-  defineComponentSchema,
+  defineComponent,
   schema,
-  type ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
+  type ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
 import {
   createTestEndpoint,
   defineScenarios,
@@ -11,13 +11,15 @@ import {
 import { IDIComponentExplorer } from '@intent-driven-interface/testing/explorer';
 
 const noteComponentId = 'note';
-const componentSchemas = {
-  [noteComponentId]: defineComponentSchema({
-    inputSchema: schema.object({ title: schema.string() }),
+const componentDefinitions = {
+  [noteComponentId]: defineComponent({
+    schema: {
+      input: schema.object({ title: schema.string() }),
+    },
   }),
-} satisfies ComponentSchemas;
+} satisfies ComponentDefinitions;
 
-const scenarios = defineScenarios(componentSchemas, {
+const scenarios = defineScenarios(componentDefinitions, {
   [noteComponentId]: {
     greeting: { name: 'Greeting', input: { title: 'Hello' } },
   },
@@ -26,7 +28,7 @@ assert.equal(scenarios[noteComponentId].greeting.input.title, 'Hello');
 assert.ok(scenarios[noteComponentId].greeting.initialMessages.length > 0);
 
 assert.throws(() =>
-  defineScenarios(componentSchemas, {
+  defineScenarios(componentDefinitions, {
     // @ts-expect-error The scenario input must match the component schema.
     [noteComponentId]: { invalid: { name: 'Invalid', input: { title: 123 } } },
   })

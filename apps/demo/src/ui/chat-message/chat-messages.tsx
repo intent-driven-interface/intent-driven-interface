@@ -9,13 +9,13 @@ import type {
   OpenComponent,
   IDIRenderMessage,
 } from '@intent-driven-interface/frontend';
-import type { componentSchemas } from '../../components/idi/component-schemas';
+import type { componentDefinitions } from '../../components/idi/component-definitions';
 import type { PinDemoComponent } from '../../components/idi/pinned-component';
 import { TextMessageBubble } from './text-message-bubble';
 import { RenderComponent } from './render-component';
 import { TypingIndicator } from './typing-indicator';
 
-type DemoComponentId = keyof typeof componentSchemas;
+type DemoComponentId = keyof typeof componentDefinitions;
 
 export type ChatMessagesHandle = {
   followLatest: () => void;
@@ -37,10 +37,10 @@ export function ChatMessages({
   pinnedIds,
 }: {
   ref: Ref<ChatMessagesHandle>;
-  messages: IDIRenderMessage<typeof componentSchemas>[];
+  messages: IDIRenderMessage<typeof componentDefinitions>[];
   agentAnswerInProgress: boolean;
   generationFailed: boolean;
-  openComponent: OpenComponent<typeof componentSchemas>;
+  openComponent: OpenComponent<typeof componentDefinitions>;
   pinComponent: PinDemoComponent;
   pinnedIds: ReadonlySet<string>;
 }) {
@@ -58,7 +58,7 @@ export function ChatMessages({
   const latestCard = lastMessage?.parts.find(
     (part) =>
       part.type === 'render-component' &&
-      part.isLive &&
+      part.isOpen &&
       part.toolState !== 'input-streaming'
   );
   const latestComponentId =
@@ -186,8 +186,10 @@ export function ChatMessages({
                   key={`${message.id}-${partIndex}`}
                   timestamp={message.metadata.timestamp}
                   renderComponentPart={part}
-                  liveCardRef={part === latestCard ? latestCardRef : undefined}
-                  restoreSummaryFocus={!latestCard}
+                  openGraphicRef={
+                    part === latestCard ? latestCardRef : undefined
+                  }
+                  restoreClosedGraphicFocus={!latestCard}
                   openComponent={openComponent}
                   pinComponent={pinComponent}
                   pinnedIds={pinnedIds}

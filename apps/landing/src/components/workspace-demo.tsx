@@ -476,7 +476,7 @@ export function WorkspaceDemo() {
             />
           )}
           <aside
-            aria-label="Pinned views"
+            aria-label="Pinned"
             inert={!pinned}
             className={`absolute inset-y-0 left-0 z-20 w-48 max-w-[80%] overflow-hidden border-r border-rule bg-paper transition-[clip-path,visibility] duration-500 motion-reduce:transition-none md:static md:z-auto md:w-auto md:max-w-none md:bg-ink/5 md:[clip-path:none] md:transition-none ${showMobileSidebar ? 'visible [clip-path:inset(0)]' : 'invisible [clip-path:inset(0_100%_0_0)]'} ${pinned ? 'md:visible' : 'md:invisible'}`}
           >

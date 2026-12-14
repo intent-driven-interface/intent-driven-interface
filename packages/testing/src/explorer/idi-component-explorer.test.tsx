@@ -2,9 +2,9 @@
 
 import type { IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
 import {
-  defineComponentSchema,
+  defineComponent,
   schema as z,
-} from '@intent-driven-interface/backend/component-schemas';
+} from '@intent-driven-interface/backend/component-definitions';
 import {
   act,
   cleanup,
@@ -20,23 +20,29 @@ import { defineScenarios } from '../scenarios.js';
 import { IDIComponentExplorer } from './idi-component-explorer.js';
 
 const backend = { url: '/api/idi' };
-const componentSchemas = {
-  note: defineComponentSchema({
+const componentDefinitions = {
+  note: defineComponent({
     title: 'Sticky note',
-    inputSchema: z.strictObject({ title: z.string().min(1) }),
-    inputExamples: [{ title: 'Example' }],
+    schema: {
+      input: z.strictObject({ title: z.string().min(1) }),
+      inputExamples: [{ title: 'Example' }],
+    },
   }),
-  transfer: defineComponentSchema({
+  transfer: defineComponent({
     title: 'Transfer',
-    inputSchema: z.strictObject({ amount: z.number() }),
+    schema: {
+      input: z.strictObject({ amount: z.number() }),
+    },
   }),
-  recipient: defineComponentSchema({
+  recipient: defineComponent({
     title: 'Recipient',
-    inputSchema: z.strictObject({ account: z.union([z.string(), z.number()]) }),
-    inputExamples: [{ account: 42 }],
+    schema: {
+      input: z.strictObject({ account: z.union([z.string(), z.number()]) }),
+      inputExamples: [{ account: 42 }],
+    },
   }),
 };
-const scenarios = defineScenarios(componentSchemas, {
+const scenarios = defineScenarios(componentDefinitions, {
   note: {
     greeting: { name: 'Greeting', input: { title: 'Hello' } },
     farewell: { name: 'Farewell', input: { title: 'Bye' } },
@@ -59,7 +65,7 @@ function renderExplorer(search = '') {
   window.history.replaceState(null, '', `/explorer${search}`);
   return render(
     <IDIComponentExplorer
-      componentSchemas={componentSchemas}
+      componentDefinitions={componentDefinitions}
       scenarios={scenarios}
       backend={backend}
       renderChat={({ initialMessages, backend: chatBackend }) => {
@@ -283,7 +289,7 @@ describe('IDIComponentExplorer', () => {
   it('reports an empty registry', () => {
     render(
       <IDIComponentExplorer
-        componentSchemas={{}}
+        componentDefinitions={{}}
         backend={backend}
         renderChat={() => null}
       />

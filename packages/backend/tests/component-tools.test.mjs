@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { asSchema } from 'ai';
 import { test } from 'vitest';
 
-import { buildComponentTools } from '../dist/generation/component-schemas-to-tools.conversion.js';
+import { buildComponentTools } from '../dist/generation/component-definitions-to-tools.conversion.js';
 
 test('only agent-enabled components become strict client-completed tools', async () => {
   const tools = buildComponentTools({
-    clientOnly: { disableAgentOpen: true },
-    calendar: { disableStandaloneOpen: true },
+    clientOnly: { openBy: { model: false } },
+    calendar: { openBy: { user: false } },
   });
 
   assert.deepEqual(Object.keys(tools), ['calendar']);

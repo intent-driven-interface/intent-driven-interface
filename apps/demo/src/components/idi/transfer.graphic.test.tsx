@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { TRANSFER_COMPONENT_ID } from './transfer.schema';
+import { TRANSFER_COMPONENT_ID } from './transfer.component';
 import { renderScenario } from '../../testing/render-scenario';
 
 const transferToolType = `tool-${TRANSFER_COMPONENT_ID}`;

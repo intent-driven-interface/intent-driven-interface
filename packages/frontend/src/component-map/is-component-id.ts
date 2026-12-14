@@ -1,7 +1,7 @@
-import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import type { ComponentDefinitions } from '@intent-driven-interface/backend/component-definitions';
 
-export const isComponentId = <Schemas extends ComponentSchemas>(
-  componentSchemas: Schemas,
+export const isComponentId = <Definitions extends ComponentDefinitions>(
+  componentDefinitions: Definitions,
   componentId: string
-): componentId is Extract<keyof Schemas, string> =>
-  Object.hasOwn(componentSchemas, componentId);
+): componentId is Extract<keyof Definitions, string> =>
+  Object.hasOwn(componentDefinitions, componentId);

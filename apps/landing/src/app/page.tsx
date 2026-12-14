@@ -253,27 +253,27 @@ function Principles() {
 
 const bookingExamples = [
   {
-    filename: 'bookings.schema.ts',
-    code: `import { defineComponentSchema, schema }
-  from '@intent-driven-interface/backend/component-schemas';
+    filename: 'bookings.component.ts',
+    code: `import { defineComponent, schema }
+  from '@intent-driven-interface/backend/component-definitions';
 
-export const bookingsSchema = defineComponentSchema({
+export const bookingsDefinition = defineComponent({
   title: 'View bookings',
   description: 'Show bookings from a requested date onward.',
-  inputSchema: schema.object({ startDate: schema.iso.date() }),
+  schema: { input: schema.object({ startDate: schema.iso.date() }) },
 });`,
   },
   {
-    filename: 'bookings.tsx',
-    code: `import { defineComponent } from '@intent-driven-interface/frontend';
-import type { bookingsSchema } from './bookings.schema';
+    filename: 'bookings.graphic.tsx',
+    code: `import { defineComponentGraphic } from '@intent-driven-interface/frontend';
+import type { bookingsDefinition } from './bookings.component';
 import { BookingsCalendar } from './BookingsCalendar';
 
-export const bookings = defineComponent<typeof bookingsSchema>({
-  component: ({ componentInput }) => (
+export const bookingsGraphic = defineComponentGraphic<typeof bookingsDefinition>({
+  open: ({ componentInput }) => (
     <BookingsCalendar startDate={componentInput.startDate} />
   ),
-  componentSummary: ({ componentInput }) => (
+  closed: ({ componentInput }) => (
     <span>Bookings from {componentInput.startDate}</span>
   ),
 });`,

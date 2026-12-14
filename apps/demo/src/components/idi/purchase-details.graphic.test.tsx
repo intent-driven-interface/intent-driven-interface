@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { PURCHASE_DETAILS_COMPONENT_ID } from './purchase-details.schema';
+import { PURCHASE_DETAILS_COMPONENT_ID } from './purchase-details.component';
 import { renderScenario } from '../../testing/render-scenario';
 
 it('closes the details without starting a model turn', async () => {

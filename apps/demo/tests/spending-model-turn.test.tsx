@@ -11,7 +11,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import nextConfig from '../next.config';
 import Page from '../src/app/page';
-import { SPENDING_COMPONENT_ID } from '../src/components/idi/spending.schema';
+import { SPENDING_COMPONENT_ID } from '../src/components/idi/spending.component';
 
 const { gateway } = vi.hoisted(() => ({ gateway: vi.fn() }));
 vi.mock('@intent-driven-interface/backend', async (importOriginal) => ({

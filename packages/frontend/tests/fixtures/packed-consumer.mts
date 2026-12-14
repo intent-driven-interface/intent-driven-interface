@@ -1,29 +1,31 @@
 import assert from 'node:assert/strict';
 import {
-  defineComponent,
+  defineComponentGraphic,
   useIDI,
-  type ComponentsFor,
+  type ComponentGraphicsFor,
   type IDIChatMessage,
 } from '@intent-driven-interface/frontend';
 import {
-  defineComponentSchema,
+  defineComponent,
   schema,
-  type ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
+  type ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
 
 const noteComponentId = 'note';
-const noteSchema = defineComponentSchema({
-  inputSchema: schema.object({ title: schema.string() }),
-  outputSchema: schema.object({ saved: schema.boolean() }),
+const noteDefinition = defineComponent({
+  schema: {
+    input: schema.object({ title: schema.string() }),
+    output: schema.object({ saved: schema.boolean() }),
+  },
 });
 
-const componentSchemas = {
-  [noteComponentId]: noteSchema,
-} satisfies ComponentSchemas;
+const componentDefinitions = {
+  [noteComponentId]: noteDefinition,
+} satisfies ComponentDefinitions;
 
-const components = {
-  [noteComponentId]: defineComponent<typeof noteSchema>({
-    component: ({ componentInput, closeComponent }) => {
+const componentGraphics = {
+  [noteComponentId]: defineComponentGraphic<typeof noteDefinition>({
+    open: ({ componentInput, closeComponent }) => {
       componentInput.title.toUpperCase();
       // @ts-expect-error The input schema does not declare this field.
       void componentInput.missing;
@@ -32,14 +34,14 @@ const components = {
       void closeComponent({ setComponentOutput: { saved: 'yes' } });
       return null;
     },
-    componentSummary: () => null,
+    closed: () => null,
   }),
-} satisfies ComponentsFor<typeof componentSchemas>;
+} satisfies ComponentGraphicsFor<typeof componentDefinitions>;
 
 export function useOpenNote() {
   const { openComponent } = useIDI({
-    componentSchemas,
-    components,
+    componentDefinitions,
+    componentGraphics,
     backend: { url: '/chat' },
   });
   return () => {
@@ -58,5 +60,5 @@ const message: IDIChatMessage = {
   parts: [{ type: 'text', text: 'Hello' }],
 };
 assert.equal(message.parts.length, 1);
-assert.equal(typeof defineComponent, 'function');
+assert.equal(typeof defineComponentGraphic, 'function');
 assert.equal(typeof useIDI, 'function');

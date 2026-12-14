@@ -1,8 +1,8 @@
 import {
   getComponentInputSchema,
   schema as z,
-  type ComponentSchema,
-} from '@intent-driven-interface/backend/component-schemas';
+  type ComponentDefinition,
+} from '@intent-driven-interface/backend/component-definitions';
 
 type JSONSchemaNode = z.core.JSONSchema.JSONSchema;
 type EnumValue = string | number | boolean;
@@ -84,7 +84,7 @@ function describeField(
 
 /** Derive top-level form controls, or null when the input is not an object. */
 export function describeInputFields(
-  component: ComponentSchema
+  component: ComponentDefinition
 ): InputField[] | null {
   let root: JSONSchemaNode;
   try {

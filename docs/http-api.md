@@ -10,7 +10,7 @@ Send `{ messages }` to start a model turn. A successful response is a `200 OK` s
 
 For app-specific generation checks, configure `beforeGenerate({ messages })` on the agent. It runs after validation and before any message is saved or the model is called. To reject the request, throw `new IDIRequestError(status, publicMessage)` from `@intent-driven-interface/backend`; IDI returns `{ "error": publicMessage }` with that HTTP status. Component updates skip this hook, so authorize access to the chat in your route for both POST shapes.
 
-`IDIAgent` builds the available tools from its configured `componentSchemas`, excluding schemas with `disableAgentOpen: true`. The browser does not send tool definitions.
+`IDIAgent` builds the available tools from its configured `componentDefinitions`, excluding definitions with `openBy: { model: false }`. The browser does not send tool definitions.
 
 Calling `closeComponent()` first sends a [component update](#save-a-component-change). Once the endpoint acknowledges it, IDI normally requests a reply without a new user message. It skips that request when you pass `agentFollowUp: false` or the close [returns to the component that opened it](follow-up-components.md#open-a-component-from-another-component).
 

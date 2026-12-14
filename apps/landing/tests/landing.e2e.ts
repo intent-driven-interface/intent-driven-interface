@@ -12,7 +12,7 @@ function workspace(page: Page) {
       name: 'Pin Bookings',
       exact: true,
     }),
-    sidebar: demo.getByRole('complementary', { name: 'Pinned views' }),
+    sidebar: demo.getByRole('complementary', { name: 'Pinned' }),
     replay: demo.getByRole('button', { name: 'Replay' }),
     stop: demo.getByRole('button', { name: 'Stop' }),
     status: demo.getByRole('status'),

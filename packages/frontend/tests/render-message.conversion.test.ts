@@ -5,8 +5,8 @@ import type { ComponentActionRuntime } from '../src/lifecycle/component-actions.
 import { convertIDIChatMessagesToRenderMessages } from '../src/rendering/render-message.conversion.js';
 import {
   componentId,
-  componentSchemas,
-  components,
+  componentDefinitions,
+  componentGraphics,
   getComponent,
   openComponentMessage,
   renderParts,
@@ -29,8 +29,8 @@ it('hides a live component when sibling text is still streaming after generation
   const renderWithText = (textPart: TextUIPart) =>
     convertIDIChatMessagesToRenderMessages(
       [{ ...message, parts: [textPart, ...message.parts] }],
-      componentSchemas,
-      components,
+      componentDefinitions,
+      componentGraphics,
       runtime,
       false
     );
@@ -40,6 +40,6 @@ it('hides a live component when sibling text is still streaming after generation
     getComponent(renderWithText({ ...text, state: 'done' }))
   ).toMatchObject({
     componentId,
-    isLive: true,
+    isOpen: true,
   });
 });

@@ -5,8 +5,8 @@ import {
 
 import {
   getComponentInputSchema,
-  type ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
+  type ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
 import { isComponentId } from '../component-map/is-component-id.js';
 import { logger } from '../logger.js';
 import { type NotifyMessageUpdate } from '../transport/use-message-updates.js';
@@ -29,17 +29,17 @@ export type AppendComponentMessage = (
 export const createAppendComponentMessage =
   (
     setMessages: SetMessages,
-    componentSchemas: ComponentSchemas,
+    componentDefinitions: ComponentDefinitions,
     notifyMessageUpdate: NotifyMessageUpdate,
     canInteract: () => boolean
   ): AppendComponentMessage =>
   (componentId, componentInput, resumeCaller) => {
     if (!canInteract()) return;
-    const component = componentSchemas[componentId];
-    if (!component || !isComponentId(componentSchemas, componentId)) {
+    const component = componentDefinitions[componentId];
+    if (!component || !isComponentId(componentDefinitions, componentId)) {
       logger.error(
         `component '${componentId}' not found in component map`,
-        `component map keys: ${Object.keys(componentSchemas).join(', ')}`
+        `component map keys: ${Object.keys(componentDefinitions).join(', ')}`
       );
       return;
     }
@@ -70,7 +70,7 @@ export const createAppendComponentMessage =
     void closeOpenComponents(
       setMessages,
       notifyMessageUpdate,
-      componentSchemas
+      componentDefinitions
     ).catch(() => undefined);
     const newMessage: IDIChatMessage = {
       id: generateInternalId(),

@@ -1,9 +1,9 @@
 import { idiMessagesSchema } from '@intent-driven-interface/backend/api-contracts';
 import {
-  defineComponentSchema,
+  defineComponent,
   schema as z,
-  type ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
+  type ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
 import { describe, expect, it } from 'vitest';
 
 import { defineScenarios } from './scenarios.js';
@@ -12,22 +12,26 @@ const noteComponentId = 'note';
 const amountComponentId = 'amount';
 const emptyComponentId = 'empty';
 
-const componentSchemas = {
-  [noteComponentId]: defineComponentSchema({
-    inputSchema: z.strictObject({ title: z.string() }),
+const componentDefinitions = {
+  [noteComponentId]: defineComponent({
+    schema: {
+      input: z.strictObject({ title: z.string() }),
+    },
   }),
   // Parsing doubles the value, so raw seed input must not be pre-parsed.
-  [amountComponentId]: defineComponentSchema({
-    inputSchema: z.object({
-      cents: z.number().transform((cents) => cents * 2),
-    }),
+  [amountComponentId]: defineComponent({
+    schema: {
+      input: z.object({
+        cents: z.number().transform((cents) => cents * 2),
+      }),
+    },
   }),
-  [emptyComponentId]: defineComponentSchema({}),
-} satisfies ComponentSchemas;
+  [emptyComponentId]: defineComponent({}),
+} satisfies ComponentDefinitions;
 
 describe('defineScenarios', () => {
   it('builds a closed component, a user restart, and a live component for each scenario', async () => {
-    const catalog = defineScenarios(componentSchemas, {
+    const catalog = defineScenarios(componentDefinitions, {
       [noteComponentId]: {
         greeting: { name: 'Greeting', input: { title: 'Hello' } },
       },
@@ -75,7 +79,7 @@ describe('defineScenarios', () => {
   });
 
   it('keeps the raw input so transforming schemas are applied only by the renderer', () => {
-    const catalog = defineScenarios(componentSchemas, {
+    const catalog = defineScenarios(componentDefinitions, {
       [amountComponentId]: { small: { name: 'Small', input: { cents: 5 } } },
     });
 
@@ -88,7 +92,7 @@ describe('defineScenarios', () => {
   });
 
   it('accepts an empty input for a component without an input schema', () => {
-    const catalog = defineScenarios(componentSchemas, {
+    const catalog = defineScenarios(componentDefinitions, {
       [emptyComponentId]: { blank: { name: 'Blank', input: {} } },
     });
 
@@ -97,7 +101,7 @@ describe('defineScenarios', () => {
 
   it('names the scenario whose input fails the component schema', () => {
     const define = () =>
-      defineScenarios(componentSchemas, {
+      defineScenarios(componentDefinitions, {
         [noteComponentId]: {
           // @ts-expect-error The scenario input must match the component schema.
           invalid: { name: 'Invalid', input: { title: 1 } },
@@ -112,7 +116,7 @@ describe('defineScenarios', () => {
 
   it('rejects input that is not JSON-serializable', () => {
     expect(() =>
-      defineScenarios(componentSchemas, {
+      defineScenarios(componentDefinitions, {
         [noteComponentId]: {
           // @ts-expect-error A function is neither JSON nor a valid title.
           callback: { name: 'Callback', input: { title: () => 'Hello' } },
@@ -123,7 +127,7 @@ describe('defineScenarios', () => {
 
   it('rejects an empty scenario name', () => {
     expect(() =>
-      defineScenarios(componentSchemas, {
+      defineScenarios(componentDefinitions, {
         [noteComponentId]: { unnamed: { name: '', input: { title: 'Hello' } } },
       })
     ).toThrow(`Invalid scenario ${noteComponentId}.unnamed`);
@@ -132,11 +136,11 @@ describe('defineScenarios', () => {
   it('rejects scenarios for unregistered or inherited component IDs', () => {
     expect(() =>
       // @ts-expect-error Scenarios may only target registered components.
-      defineScenarios(componentSchemas, { missing: {} })
+      defineScenarios(componentDefinitions, { missing: {} })
     ).toThrow('Unknown scenario component: missing');
     expect(() =>
       // @ts-expect-error Inherited object keys are not registered components.
-      defineScenarios(componentSchemas, { toString: {} })
+      defineScenarios(componentDefinitions, { toString: {} })
     ).toThrow('Unknown scenario component: toString');
   });
 });

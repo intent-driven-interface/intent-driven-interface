@@ -3,10 +3,11 @@ import { type ToolUIPart } from 'ai';
 
 import {
   getComponentInputSchema,
-  type ComponentSchemas,
-} from '@intent-driven-interface/backend/component-schemas';
+  getComponentOutputSchema,
+  type ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
 import { isComponentId } from '../component-map/is-component-id.js';
-import { type ComponentsFor } from '../component-map/define-component.js';
+import { type ComponentGraphicsFor } from '../component-map/define-component-graphic.js';
 import {
   bindComponentActions,
   type ComponentActionRuntime,
@@ -24,18 +25,18 @@ import {
 } from './idi-render-message.js';
 
 const convertToolPartToRenderPart = <
-  Schemas extends ComponentSchemas,
-  K extends Extract<keyof Schemas, string>,
+  Definitions extends ComponentDefinitions,
+  K extends Extract<keyof Definitions, string>,
 >(
-  componentSchemas: Schemas,
-  components: ComponentsFor<Schemas>,
+  componentDefinitions: Definitions,
+  componentGraphics: ComponentGraphicsFor<Definitions>,
   componentId: K,
   part: ToolUIPart,
   runtime: ComponentActionRuntime,
   hideOpenComponents: boolean
-): ComponentRenderUIPart<Schemas, K> | null => {
-  const componentSchema = componentSchemas[componentId];
-  if (!componentSchema) {
+): ComponentRenderUIPart<Definitions, K> | null => {
+  const componentDefinition = componentDefinitions[componentId];
+  if (!componentDefinition) {
     throw new Error(`component '${componentId}' not found in component map`);
   }
 
@@ -44,7 +45,8 @@ const convertToolPartToRenderPart = <
 
   const { input, ...toolCallWithoutInput } = part;
   // Stored invocations can predate the current component schema.
-  const inputSchema = getComponentInputSchema<Schemas[K]>(componentSchema);
+  const inputSchema =
+    getComponentInputSchema<Definitions[K]>(componentDefinition);
   const parsedInput = inputSchema.safeParse(input ?? {});
   if (!parsedInput.success) {
     logger.error(
@@ -58,9 +60,9 @@ const convertToolPartToRenderPart = <
 
   const initialInput = parsedInput.data;
   const metadata = readToolMetadata(part);
-  const isLive = !metadata.closedAt;
-  // Don't expose live actions for snapshots that can't be edited.
-  if (hideOpenComponents && isLive) return null;
+  const isOpen = !metadata.closedAt;
+  // Don't expose open-graphic actions for snapshots that can't be edited.
+  if (hideOpenComponents && isOpen) return null;
   const effectiveInput =
     metadata.componentInputState === undefined
       ? parsedInput
@@ -74,73 +76,77 @@ const convertToolPartToRenderPart = <
     return null;
   }
   const componentInput = effectiveInput.data;
-  const parsedDraft =
-    isLive && metadata.componentOutputState !== undefined
-      ? componentSchema.outputSchema?.safeParse(metadata.componentOutputState)
-      : undefined;
-  const draftOutput = parsedDraft?.success ? parsedDraft.data : undefined;
+  // Draft while open, final once closed; stored output can predate the current schema.
+  const storedOutput = isOpen ? metadata.componentOutputState : part.output;
+  const parsedOutput =
+    storedOutput === undefined || storedOutput === null
+      ? undefined
+      : getComponentOutputSchema<Definitions[K]>(
+          componentDefinition
+        )?.safeParse(storedOutput);
+  const componentOutput = parsedOutput?.success ? parsedOutput.data : undefined;
 
   return {
     type: 'render-component',
     componentId,
     toolState: part.state,
-    isLive,
+    isOpen,
     componentInput,
     componentInputInitial: initialInput,
-    componentOutput: isLive ? draftOutput : part.output,
+    componentOutput,
     componentProps: {
       componentInput,
-      componentOutput: draftOutput,
+      componentOutput: isOpen ? componentOutput : undefined,
       ...bindComponentActions(
         {
-          componentSchemas,
+          componentDefinitions,
           componentId,
-          component: componentSchema,
+          component: componentDefinition,
           part,
           initialInput,
         },
         runtime
       ),
     },
-    ...componentSchema,
-    ...components[componentId],
+    ...componentDefinition,
+    graphic: componentGraphics[componentId],
     _toolCall: toolCallWithoutInput,
   };
 };
 
-/** Builds render parts, omitting live views whose full message cannot be published yet. */
+/** Builds render parts, omitting open graphics whose full message cannot be published yet. */
 export const convertIDIChatMessagesToRenderMessages = <
-  Schemas extends ComponentSchemas,
+  Definitions extends ComponentDefinitions,
 >(
   messages: IDIChatMessage[],
-  componentSchemas: Schemas,
-  components: ComponentsFor<Schemas>,
+  componentDefinitions: Definitions,
+  componentGraphics: ComponentGraphicsFor<Definitions>,
   runtime: ComponentActionRuntime,
   hideOpenComponents: boolean
-): IDIRenderMessage<Schemas>[] =>
+): IDIRenderMessage<Definitions>[] =>
   messages.map((message) => {
     const { id, role, metadata } = message;
     // Actions publish the whole message, even when only one tool part changes.
-    const hideLive = hideOpenComponents || !canMutateComponentMessage(message);
+    const hideOpen = hideOpenComponents || !canMutateComponentMessage(message);
     const parts = message.parts.flatMap(
-      (part): IDIRenderMessage<Schemas>['parts'] => {
+      (part): IDIRenderMessage<Definitions>['parts'] => {
         if (isComponentToolPart(part)) {
           const componentId = getComponentIdFromToolType(part.type);
-          if (!isComponentId(componentSchemas, componentId)) {
+          if (!isComponentId(componentDefinitions, componentId)) {
             logger.error(
               `tool '${componentId}' not found in component map`,
-              `component map keys: ${Object.keys(componentSchemas).join(', ')}`
+              `component map keys: ${Object.keys(componentDefinitions).join(', ')}`
             );
             return [];
           }
 
           const renderPart = convertToolPartToRenderPart(
-            componentSchemas,
-            components,
+            componentDefinitions,
+            componentGraphics,
             componentId,
             part,
             runtime,
-            hideLive
+            hideOpen
           );
           return renderPart ? [renderPart] : [];
         }

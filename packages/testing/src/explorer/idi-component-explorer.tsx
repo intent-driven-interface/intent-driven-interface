@@ -1,7 +1,7 @@
 'use client';
 
 import type { IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
-import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import type { ComponentDefinitions } from '@intent-driven-interface/backend/component-definitions';
 import type { IDIBackend } from '@intent-driven-interface/frontend';
 import {
   useEffect,
@@ -34,11 +34,11 @@ import {
 import { explorerClasses as c, explorerStyles } from './explorer-styles.js';
 
 export type IDIComponentExplorerProps<
-  Schemas extends ComponentSchemas = ComponentSchemas,
+  Definitions extends ComponentDefinitions = ComponentDefinitions,
 > = {
-  componentSchemas: Schemas;
+  componentDefinitions: Definitions;
   /** Named inputs from `defineScenarios`; omit to browse with custom input only. */
-  scenarios?: ExplorerScenarios<NoInfer<Schemas>>;
+  scenarios?: ExplorerScenarios<NoInfer<Definitions>>;
   backend: IDIBackend;
   /** Return the full host workspace, including any providers that should reset with chat. */
   renderChat: (options: {
@@ -59,18 +59,18 @@ type EditorSession = {
 };
 
 /** Preview registered components using named fixtures or schema-validated input. */
-export function IDIComponentExplorer<Schemas extends ComponentSchemas>({
-  componentSchemas,
+export function IDIComponentExplorer<Definitions extends ComponentDefinitions>({
+  componentDefinitions,
   scenarios = {},
   backend,
   renderChat,
-}: IDIComponentExplorerProps<Schemas>) {
+}: IDIComponentExplorerProps<Definitions>) {
   const [search, setSearch] = useState('');
   const [showJson, setShowJson] = useState(false);
   const [session, setSession] = useState<EditorSession | null>(null);
 
   const searchId = useId();
-  const catalog = createCatalog(componentSchemas, scenarios);
+  const catalog = createCatalog(componentDefinitions, scenarios);
   const visibleCatalog = filterCatalog(catalog, search);
   const selectedComponent = catalog.find(
     ({ id }) => id === session?.selection.componentId
@@ -79,7 +79,7 @@ export function IDIComponentExplorer<Schemas extends ComponentSchemas>({
     ({ id }) => id === session?.selection.scenarioId
   );
   // Converting the schema to JSON Schema is costly; skip it on keystrokes.
-  const selectedSchema = selectedComponent?.schema;
+  const selectedSchema = selectedComponent?.definition;
   const inputFields = useMemo(
     () => (selectedSchema ? describeInputFields(selectedSchema) : null),
     [selectedSchema]
@@ -92,7 +92,7 @@ export function IDIComponentExplorer<Schemas extends ComponentSchemas>({
   ) {
     const input = scenario
       ? scenario.input
-      : (component.schema.inputExamples?.[0] ?? {});
+      : (component.definition.schema?.inputExamples?.[0] ?? {});
     const result = scenario ? null : validateInput(component, input);
 
     setSession((previous) => ({

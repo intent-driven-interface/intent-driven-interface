@@ -2,16 +2,16 @@ import { type UIToolMetadata } from '@intent-driven-interface/backend/api-contra
 import { type ToolUIPart } from 'ai';
 import { z } from 'zod';
 
-import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
+import type { ComponentDefinitions } from '@intent-driven-interface/backend/component-definitions';
 import { isComponentId } from '../component-map/is-component-id.js';
 import {
   type ComponentRenderProps,
   type ComponentStateUpdate,
   type OpenComponentOptions,
-} from '../component-map/define-component.js';
+} from '../component-map/define-component-graphic.js';
 import { type NotifyMessageUpdate } from '../transport/use-message-updates.js';
 import { isLatestComponent } from './component-displacement.js';
-import { updateInputDraft, updateOutputDraft } from './component-draft.js';
+import { updateInputOverride, updateOutputDraft } from './component-draft.js';
 import {
   commitComponentClosure,
   findComponentPart,
@@ -31,22 +31,22 @@ export type ComponentActionRuntime = {
 };
 
 type ComponentActions = Omit<
-  ComponentRenderProps<ComponentSchemas[string]>,
+  ComponentRenderProps<ComponentDefinitions[string]>,
   'componentInput' | 'componentOutput'
 >;
 
 /** Binds one invocation's actions; draft updaters read the latest SDK snapshot. */
 export const bindComponentActions = (
   {
-    componentSchemas,
+    componentDefinitions,
     componentId,
     component,
     part,
     initialInput,
   }: {
-    componentSchemas: ComponentSchemas;
+    componentDefinitions: ComponentDefinitions;
     componentId: string;
-    component: Pick<ComponentSchemas[string], 'inputSchema' | 'outputSchema'>;
+    component: Pick<ComponentDefinitions[string], 'schema'>;
     part: ToolUIPart;
     initialInput: unknown;
   },
@@ -107,9 +107,9 @@ export const bindComponentActions = (
   return {
     setComponentInput: (update) =>
       editDraft((metadata, current) =>
-        updateInputDraft(component, metadata, current.input, update)
+        updateInputOverride(component, metadata, current.input, update)
       ),
-    ...(component.outputSchema
+    ...(component.schema?.output
       ? {
           setComponentOutput: (
             update: ComponentStateUpdate<object | undefined>
@@ -128,7 +128,7 @@ export const bindComponentActions = (
       const output =
         options?.setComponentOutput === undefined
           ? currentMetadata.componentOutputState
-          : component.outputSchema?.parse(options.setComponentOutput);
+          : component.schema?.output?.parse(options.setComponentOutput);
       const closed = await commitComponentClosure(
         setMessages,
         toolCallId,
@@ -139,7 +139,7 @@ export const bindComponentActions = (
       const resumeCaller = currentMetadata.resumeCaller;
       if (
         resumeCaller &&
-        isComponentId(componentSchemas, resumeCaller.componentId)
+        isComponentId(componentDefinitions, resumeCaller.componentId)
       ) {
         appendComponentMessage(resumeCaller.componentId, {
           initial: resumeCaller.input,

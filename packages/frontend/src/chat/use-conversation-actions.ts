@@ -2,8 +2,11 @@ import type { UseChatHelpers } from '@ai-sdk/react';
 import type { IDIChatMessage } from '@intent-driven-interface/backend/api-contracts';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-import type { ComponentSchemas } from '@intent-driven-interface/backend/component-schemas';
-import type { OpenComponent } from '../component-map/define-component.js';
+import {
+  canUserOpenComponent,
+  type ComponentDefinitions,
+} from '@intent-driven-interface/backend/component-definitions';
+import type { OpenComponent } from '../component-map/define-component-graphic.js';
 import {
   closeInactiveComponents,
   closeOpenComponents,
@@ -16,7 +19,9 @@ import { logger } from '../logger.js';
 import type { NotifyMessageUpdate } from '../transport/use-message-updates.js';
 
 /** Coordinates chat turns with local actions so a new turn sees finalized components. */
-export function useConversationActions<Schemas extends ComponentSchemas>(
+export function useConversationActions<
+  Definitions extends ComponentDefinitions,
+>(
   {
     messages,
     status,
@@ -26,7 +31,7 @@ export function useConversationActions<Schemas extends ComponentSchemas>(
     UseChatHelpers<IDIChatMessage>,
     'messages' | 'status' | 'setMessages' | 'sendMessage'
   >,
-  componentSchemas: Schemas,
+  componentDefinitions: Definitions,
   notifyMessageUpdate: NotifyMessageUpdate
 ) {
   const activeTurn = useRef<Promise<void> | undefined>(undefined);
@@ -40,15 +45,21 @@ export function useConversationActions<Schemas extends ComponentSchemas>(
     if (
       status === 'ready' &&
       !isClosingComponent(setMessages) &&
-      hasInactiveComponents(messages, componentSchemas)
+      hasInactiveComponents(messages, componentDefinitions)
     ) {
       void closeInactiveComponents(
         setMessages,
         notifyMessageUpdate,
-        componentSchemas
+        componentDefinitions
       ).catch(() => undefined);
     }
-  }, [messages, status, setMessages, notifyMessageUpdate, componentSchemas]);
+  }, [
+    messages,
+    status,
+    setMessages,
+    notifyMessageUpdate,
+    componentDefinitions,
+  ]);
 
   const sendAgentTurn = useCallback(
     async (text?: string) => {
@@ -68,7 +79,7 @@ export function useConversationActions<Schemas extends ComponentSchemas>(
         await closeOpenComponents(
           setMessages,
           notifyMessageUpdate,
-          componentSchemas
+          componentDefinitions
         );
         await sendMessage({
           text,
@@ -87,7 +98,7 @@ export function useConversationActions<Schemas extends ComponentSchemas>(
       setMessages,
       sendMessage,
       notifyMessageUpdate,
-      componentSchemas,
+      componentDefinitions,
     ]
   );
 
@@ -95,23 +106,22 @@ export function useConversationActions<Schemas extends ComponentSchemas>(
     () =>
       createAppendComponentMessage(
         setMessages,
-        componentSchemas,
+        componentDefinitions,
         notifyMessageUpdate,
         canInteract
       ),
-    [setMessages, componentSchemas, notifyMessageUpdate, canInteract]
+    [setMessages, componentDefinitions, notifyMessageUpdate, canInteract]
   );
-  const openComponent = useCallback<OpenComponent<Schemas>>(
+  const openComponent = useCallback<OpenComponent<Definitions>>(
     (componentId, ...[input]) => {
-      if (componentSchemas[componentId]?.disableStandaloneOpen) {
-        logger.error(
-          `Standalone open is disabled for component '${componentId}'.`
-        );
+      const component = componentDefinitions[componentId];
+      if (component && !canUserOpenComponent(component)) {
+        logger.error(`User open is disabled for component '${componentId}'.`);
         return;
       }
       appendComponentMessage(componentId, { initial: input ?? {} });
     },
-    [appendComponentMessage, componentSchemas]
+    [appendComponentMessage, componentDefinitions]
   );
 
   return {

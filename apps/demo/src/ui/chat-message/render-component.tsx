@@ -1,10 +1,11 @@
 import { useCallback, useRef, type Ref } from 'react';
 import { Check, Pin } from 'lucide-react';
+import { canUserOpenComponent } from '@intent-driven-interface/backend/component-definitions';
 import type {
   OpenComponent,
   ComponentRenderUIPart,
 } from '@intent-driven-interface/frontend';
-import type { componentSchemas } from '../../components/idi/component-schemas';
+import type { componentDefinitions } from '../../components/idi/component-definitions';
 import {
   getDemoPinId,
   type PinDemoComponent,
@@ -12,14 +13,14 @@ import {
 import { ChatMessageTimestamp } from './chat-message-timestamp';
 import { Button } from '../button';
 
-type DemoComponentPart = ComponentRenderUIPart<typeof componentSchemas>;
+type DemoComponentPart = ComponentRenderUIPart<typeof componentDefinitions>;
 
-/** Closed tools render summaries; eligible components reopen with their latest input. */
+/** Closed instances render `graphic.closed`; eligible components reopen with their latest input. */
 export function RenderComponent({
   timestamp,
   renderComponentPart,
-  liveCardRef,
-  restoreSummaryFocus,
+  openGraphicRef,
+  restoreClosedGraphicFocus,
   openComponent,
   pinComponent,
   pinnedIds,
@@ -27,9 +28,9 @@ export function RenderComponent({
 }: {
   timestamp: string;
   renderComponentPart: DemoComponentPart;
-  liveCardRef?: Ref<HTMLDivElement>;
-  restoreSummaryFocus: boolean;
-  openComponent: OpenComponent<typeof componentSchemas>;
+  openGraphicRef?: Ref<HTMLDivElement>;
+  restoreClosedGraphicFocus: boolean;
+  openComponent: OpenComponent<typeof componentDefinitions>;
   pinComponent: PinDemoComponent;
   pinnedIds: ReadonlySet<string>;
   disabled: boolean;
@@ -37,7 +38,7 @@ export function RenderComponent({
   const {
     componentId,
     toolState,
-    isLive,
+    isOpen,
     componentProps,
     componentInput,
     componentOutput,
@@ -55,24 +56,15 @@ export function RenderComponent({
 
   if (toolState === 'input-streaming') return null;
 
-  const Component = renderComponentPart.component;
-  const Summary = renderComponentPart.componentSummary;
-  const OutputSummary = renderComponentPart.outputSummary;
-  const output =
-    !isLive && componentOutput !== undefined
-      ? renderComponentPart.outputSchema?.safeParse(componentOutput)
-      : undefined;
-  const summaryProps = {
-    componentInput,
-    componentOutput: output?.success ? output.data : undefined,
-  };
+  const Open = renderComponentPart.graphic.open;
+  const Closed = renderComponentPart.graphic.closed;
+  const closedProps = { componentInput, componentOutput };
 
-  // @ts-expect-error IDI validates this summary's input; the heterogeneous render type erases the correlation.
-  const summary = <Summary {...summaryProps} />;
-  const canOpenStandalone = !renderComponentPart.disableStandaloneOpen;
+  // @ts-expect-error IDI validates this graphic's input; the heterogeneous render type erases the correlation.
+  const closed = <Closed {...closedProps} />;
+  const canUserOpen = canUserOpenComponent(renderComponentPart);
   const hasPinned =
-    canOpenStandalone &&
-    pinnedIds.has(getDemoPinId(componentId, componentInput));
+    canUserOpen && pinnedIds.has(getDemoPinId(componentId, componentInput));
   const pinLabel = hasPinned ? 'Pinned' : 'Pin';
 
   return (
@@ -81,7 +73,7 @@ export function RenderComponent({
         <span className="tabular-nums">
           <ChatMessageTimestamp timestamp={timestamp} />
         </span>
-        {canOpenStandalone && (
+        {canUserOpen && (
           <>
             <Button
               type="button"
@@ -100,24 +92,24 @@ export function RenderComponent({
               {pinLabel}
             </Button>
             <span role="status" className="sr-only">
-              {hasPinned ? 'Tool pinned.' : ''}
+              {hasPinned ? 'Pinned.' : ''}
             </span>
           </>
         )}
       </div>
-      {!isLive ? (
+      {!isOpen ? (
         <div
           ref={
-            restoreSummaryFocus && !canOpenStandalone
+            restoreClosedGraphicFocus && !canUserOpen
               ? restoreActionFocus
               : undefined
           }
-          tabIndex={canOpenStandalone ? undefined : -1}
+          tabIndex={canUserOpen ? undefined : -1}
           className="relative w-fit max-w-full rounded-lg border border-border bg-card p-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          {canOpenStandalone ? (
+          {canUserOpen ? (
             <button
-              ref={restoreSummaryFocus ? restoreActionFocus : undefined}
+              ref={restoreClosedGraphicFocus ? restoreActionFocus : undefined}
               type="button"
               aria-disabled={disabled}
               onClick={() => {
@@ -126,25 +118,21 @@ export function RenderComponent({
               className="cursor-pointer text-left text-foreground after:absolute after:inset-0 after:rounded-lg after:border after:border-primary/45 not-aria-disabled:hover:after:bg-primary/5 aria-disabled:after:border-transparent focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring aria-disabled:cursor-default aria-disabled:opacity-50 motion-reduce:transition-none"
             >
               <span className="sr-only">Open again: </span>
-              {summary}
+              {closed}
             </button>
           ) : (
-            summary
-          )}
-          {OutputSummary && output?.success && output.data !== undefined && (
-            <div className="mt-2 text-muted-foreground">
-              {/* @ts-expect-error This output was narrowed by the same registration's output schema. */}
-              <OutputSummary {...output.data} />
-            </div>
+            closed
           )}
         </div>
       ) : (
         <div
-          ref={liveCardRef}
-          tabIndex={liveCardRef ? -1 : undefined}
-          role={liveCardRef ? 'group' : undefined}
+          ref={openGraphicRef}
+          tabIndex={openGraphicRef ? -1 : undefined}
+          role={openGraphicRef ? 'group' : undefined}
           aria-label={
-            liveCardRef ? (renderComponentPart.title ?? componentId) : undefined
+            openGraphicRef
+              ? (renderComponentPart.title ?? componentId)
+              : undefined
           }
           className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           onFocusCapture={() => {
@@ -152,7 +140,7 @@ export function RenderComponent({
           }}
           onBlurCapture={(event) => {
             // A removed control may blur without a destination. Preserve focus only
-            // if the user has not moved it elsewhere by the time the summary mounts.
+            // if the user has not moved it elsewhere by the time the closed graphic mounts.
             if (
               event.relatedTarget &&
               !event.currentTarget.contains(event.relatedTarget)
@@ -162,7 +150,7 @@ export function RenderComponent({
           }}
         >
           {/* @ts-expect-error IDI binds these validated lifecycle props to this component; the public render boundary erases their correlation. */}
-          <Component {...componentProps} />
+          <Open {...componentProps} />
         </div>
       )}
     </div>
