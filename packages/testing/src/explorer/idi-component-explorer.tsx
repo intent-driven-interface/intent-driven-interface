@@ -79,10 +79,10 @@ export function IDIComponentExplorer<Definitions extends ComponentDefinitions>({
     ({ id }) => id === session?.selection.scenarioId
   );
   // Converting the schema to JSON Schema is costly; skip it on keystrokes.
-  const selectedSchema = selectedComponent?.definition;
+  const selectedDefinition = selectedComponent?.definition;
   const inputFields = useMemo(
-    () => (selectedSchema ? describeInputFields(selectedSchema) : null),
-    [selectedSchema]
+    () => (selectedDefinition ? describeInputFields(selectedDefinition) : null),
+    [selectedDefinition]
   );
 
   /** Start a fresh chat with a scenario or the component's first example. */

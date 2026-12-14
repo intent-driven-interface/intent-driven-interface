@@ -93,9 +93,9 @@ export type ComponentGraphicsFor<Definitions extends ComponentDefinitions> = {
 
 /** Contextually type a separately authored graphic without importing a runtime definition. */
 export function defineComponentGraphic<Definition extends ComponentDefinition>(
-  definition: ComponentGraphicFor<Definition>
+  graphic: ComponentGraphicFor<Definition>
 ): ComponentGraphicFor<Definition> {
-  return definition;
+  return graphic;
 }
 
 /** Erased render boundary: definitions validate heterogeneous component payloads at runtime. */

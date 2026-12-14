@@ -83,7 +83,7 @@ export function buildScenarioMessages(
 
   // A realistic flow: the closed component renders its closed graphic in history,
   // the user asks to start over,
-  // and the open component opens with its initial input.
+  // and the component opens again with its initial input.
   return [
     createComponentMessage(timestamp),
     {
@@ -103,15 +103,15 @@ export function defineScenarios<
     ScenarioRegistry,
 >(
   componentDefinitions: Definitions,
-  definitions: Scenarios &
+  scenarioDefinitions: Scenarios &
     Record<Exclude<keyof Scenarios, keyof Definitions>, never>
 ): ScenarioCatalog<Scenarios>;
 export function defineScenarios(
   componentDefinitions: ComponentDefinitions,
-  definitions: ScenarioRegistry
+  scenarioDefinitions: ScenarioRegistry
 ): ScenarioCatalog {
   return Object.fromEntries(
-    Object.entries(definitions).map(([componentId, scenarios]) => {
+    Object.entries(scenarioDefinitions).map(([componentId, scenarios]) => {
       const component = componentDefinitions[componentId];
       if (!component || !Object.hasOwn(componentDefinitions, componentId)) {
         throw new Error(`Unknown scenario component: ${componentId}`);

@@ -24,7 +24,7 @@ export type OnMessageUpdate = (message: IDIChatMessage) => void | Promise<void>;
 
 /** Host-supplied configuration for an IDI agent. */
 export type IDIAgentOptions = AgentGenerationSettings & {
-  /** Shared component schemas used to configure this agent's tools. */
+  /** Component definitions that configure this agent's tools. */
   componentDefinitions: ComponentDefinitions;
 
   /** Appended to the shared base instructions from {@link defaultAgentSettings}. */

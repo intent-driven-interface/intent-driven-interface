@@ -12,7 +12,7 @@ export type ComponentDefinition = {
   openBy?: {
     /** The model can open it with a tool call. Defaults to true. */
     model?: boolean;
-    /** The user can reopen it from history or pins. Defaults to true. */
+    /** The user can open it with `useIDI().openComponent()`, such as from history or pins. Defaults to true. */
     user?: boolean;
   };
   /** The component's contract. Omit it for a component with no input or output. */
@@ -30,7 +30,7 @@ export type ComponentDefinition = {
   };
 };
 
-/** Shared schemas keyed by component ID. Use `satisfies` to keep each entry's type. */
+/** Definition registry keyed by component ID. Use `satisfies` to keep each entry's type. */
 export type ComponentDefinitions = Readonly<
   Record<string, ComponentDefinition>
 >;
@@ -39,7 +39,7 @@ export type ComponentDefinitions = Readonly<
 export const canModelOpenComponent = (component: ComponentDefinition) =>
   component.openBy?.model ?? true;
 
-/** Whether the user can reopen the component from history or pins. */
+/** Whether the user can open the component with `useIDI().openComponent()`. */
 export const canUserOpenComponent = (component: ComponentDefinition) =>
   component.openBy?.user ?? true;
 
