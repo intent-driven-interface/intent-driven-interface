@@ -2,7 +2,7 @@
   "name": "@intent-driven-interface/frontend",
   "version": "0.3.2",
   "license": "MIT",
-  "homepage": "https://github.com/futuristic-digital/intent-driven-interface#set-up-idi",
+  "homepage": "https://github.com/intent-driven-interface/intent-driven-interface#set-up-idi",
   "type": "module",
   "publishConfig": {
     "access": "public"

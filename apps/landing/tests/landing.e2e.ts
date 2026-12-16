@@ -63,7 +63,7 @@ test('keyboard navigation and landing-page destinations', async ({
   for (const link of await docsLinks.all()) {
     await expect(link).toHaveAttribute(
       'href',
-      'https://github.com/futuristic-digital/intent-driven-interface#set-up-idi'
+      'https://github.com/intent-driven-interface/intent-driven-interface#set-up-idi'
     );
   }
 

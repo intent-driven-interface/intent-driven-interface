@@ -1,5 +1,5 @@
 export const sourceUrl =
-  'https://github.com/futuristic-digital/intent-driven-interface';
+  'https://github.com/intent-driven-interface/intent-driven-interface';
 
 export const sections = {
   example: 'how-it-works',

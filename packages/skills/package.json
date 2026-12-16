@@ -3,7 +3,7 @@
   "version": "0.3.2",
   "description": "Agent skills for Intent Driven Interface integration and component authoring.",
   "license": "MIT",
-  "homepage": "https://github.com/futuristic-digital/intent-driven-interface#add-skills-to-your-coding-agent",
+  "homepage": "https://github.com/intent-driven-interface/intent-driven-interface#add-skills-to-your-coding-agent",
   "type": "module",
   "publishConfig": {
     "access": "public"
