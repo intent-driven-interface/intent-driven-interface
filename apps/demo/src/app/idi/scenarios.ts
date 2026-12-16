@@ -1,7 +1,6 @@
 import { defineScenarios } from '@intent-driven-interface/testing';
 import { componentDefinitions } from '../../components/idi/component-definitions';
 import { PURCHASE_DETAILS_COMPONENT_ID } from '../../components/idi/purchase-details.component';
-import { PURCHASE_MAP_COMPONENT_ID } from '../../components/idi/purchase-map.component';
 import { SPENDING_COMPONENT_ID } from '../../components/idi/spending.component';
 import {
   TRANSFER_COMPONENT_ID,
@@ -22,16 +21,6 @@ export function createDemoScenarios(knownPurchaseId: string) {
       },
       'last-month-groceries': {
         name: 'Groceries last month',
-        input: { category: 'groceries', month: 'lastMonth' },
-      },
-    },
-    [PURCHASE_MAP_COMPONENT_ID]: {
-      'all-categories': {
-        name: 'All locations this month',
-        input: { category: null, month: 'thisMonth' },
-      },
-      'last-month-groceries': {
-        name: 'Grocery locations last month',
         input: { category: 'groceries', month: 'lastMonth' },
       },
     },

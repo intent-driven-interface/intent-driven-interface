@@ -10,16 +10,14 @@
         "$TURBO_ROOT$/LICENSE",
         "$TURBO_ROOT$/docs/**"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**", "build/**"],
-      "env": ["NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN"]
+      "outputs": [".next/**", "!.next/cache/**", "dist/**", "build/**"]
     },
     "dev": {
       "dependsOn": ["^build"],
       "passThroughEnv": [
         "AI_GATEWAY_API_KEY",
         "DEMO_PORT",
-        "LANDING_PORT",
-        "NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN"
+        "LANDING_PORT"
       ],
       "cache": false,
       "persistent": true

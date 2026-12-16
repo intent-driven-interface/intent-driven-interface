@@ -1,6 +1,6 @@
 # IDI glossary
 
-Use these terms in identifiers, comments, documentation, and UI copy across the repository. Use the exact API name when referring to a field or function. End-user UI copy names the feature as it appears on screen (**Spending**, **Purchase map**) and otherwise uses plain verbs such as **Pin** and **Reopen**. Don’t use _component_ or _tool_ there, and don’t invent a replacement noun.
+Use these terms in identifiers, comments, documentation, and UI copy across the repository. Use the exact API name when referring to a field or function. End-user UI copy names the feature as it appears on screen (**Spending**, **Purchase details**) and otherwise uses plain verbs such as **Pin** and **Reopen**. Don’t use _component_ or _tool_ there, and don’t invent a replacement noun.
 
 ## Framework and host app
 
@@ -11,7 +11,7 @@ Use these terms in identifiers, comments, documentation, and UI copy across the 
 
 ## Components and registration
 
-- **Component** is the whole unit IDI can open, made of parts registered under one component ID: its definition, its graphic, and later its data, actions, and text. Use _component_ in identifiers only for the whole unit (`openComponent`, `componentId`, `componentInput`); name a part after what it is. In UI copy, use the visible feature name (such as **Purchase map**).
+- **Component** is the whole unit IDI can open, made of parts registered under one component ID: its definition, its graphic, and later its data, actions, and text. Use _component_ in identifiers only for the whole unit (`openComponent`, `componentId`, `componentInput`); name a part after what it is. In UI copy, use the visible feature name (such as **Purchase details**).
 - **Component definition** (`defineComponent`, in `*.component.ts`) is the server-safe part: `title`, `description`, `schema`, and `openBy`. **Schema** (`schema.input`, `schema.output`) is only the contract inside the definition. **Opening rules** (`openBy`) say whether the model or the user can open the component. **Definition registry** (`componentDefinitions`, typed with `ComponentDefinitions`) collects the definitions keyed by component ID.
 - **Component graphic** (`defineComponentGraphic`, in `*.graphic.tsx`) is the React part that renders the component. **Graphic registry** (`componentGraphics`, typed with `ComponentGraphicsFor`) collects the graphics under the same IDs.
 - A **tool** is the model-facing representation of a component, not the component or its graphic.
